@@ -71,7 +71,15 @@ const Q=[
  p:a=>({Erfahrungen:a[1].length?a[1].join(', ')+' gut':'–'})}];
 Q.forEach(q=>q.g.forEach(g=>{g.s=g.s||[]}));
 
-const S={sel:Q.map(q=>q.g.map(g=>g.s.slice())),picks:[],me:'',fly:bestF.id,txt:'',ziel:'',vote:loadVote(),sending:false};
+const S={sel:Q.map(q=>q.g.map(g=>g.s.slice())),picks:[],me:'',fly:bestF.id,txt:'',ziel:'',vote:loadVote(),sending:false,stand:null,wl:null,wb:'Unterkunft',wsend:false};
+const API=T.speicher||'';
+async function api(q){const r=await fetch(API+'?'+new URLSearchParams(q));if(!r.ok)throw new Error(r.status);return r.json()}
+let standAt=0;function loadStand(force){if(!API||(!force&&Date.now()-standAt<30000))return;standAt=Date.now();
+ api({a:'stand'}).then(j=>{if(j&&j.punkte){S.stand=j;const r=location.hash.slice(1)||'home';if(r==='vote'||r==='home')route(true)}}).catch(()=>{})}
+function loadWishes(force){if(!API||(S.wl&&!force))return;api({a:'wuensche',reise:T.id}).then(j=>{if(j&&j.wuensche){S.wl=j.wuensche;if((location.hash.slice(1))==='wish')route(true)}}).catch(()=>{})}
+function standHTML(){const s=S.stand;if(!s||!s.stimmen)return '';const rows=H.map(h=>({h,p:s.punkte[h.n]||0})).sort((a,b)=>b.p-a.p),mx=Math.max(1,rows[0].p);
+ return `<div class="box stand" style="max-width:560px"><span class="k">Zwischenstand · ${s.stimmen} ${s.stimmen===1?'Stimme':'Stimmen'}</span>${rows.map((x,i)=>`<div class="srow"><span class="pnum" style="background:${x.h.col}">${x.h.i+1}</span><b>${esc(x.h.n)}</b><em>${x.p} P.</em><i style="--w:${Math.round(x.p/mx*100)}%;--c:${x.h.col}"></i></div>`).join('')}<span class="sub">Abgestimmt haben: ${s.namen.map(n=>esc(n.name)).join(', ')}</span></div>`}
+
 const ans=i=>Q[i].g.map((g,j)=>g.ty==='o'||g.ty==='p'?S.sel[i][j].map(x=>g.it[x][0]):[]);
 const passVals=upto=>{const v={'Abflug ab':'DUS, DTM, NRN, CGN'};for(let i=0;i<Math.min(upto,14);i++)Object.assign(v,Q[i].p(ans(i)));return v};
 const IATA={mallorca:'PMI',algarve:'FAO',faro:'FAO',lissabon:'LIS',barcelona:'BCN',girona:'GRO','costa brava':'GRO',teneriffa:'TFS','gran canaria':'LPA',kreta:'HER',rom:'FCO',pescara:'PSR',abruzzen:'PSR',ibiza:'IBZ',menorca:'MAH',madeira:'FNC',malaga:'AGP','costa del sol':'AGP',valencia:'VLC',korsika:'AJA',sardinien:'OLB',sizilien:'CTA',zypern:'PFO'};
@@ -124,7 +132,7 @@ function doneView(){const v=passVals(15),dest=destOf(v);
  <div class="tip">${ic('plane')}<div><b>2 · Flüge</b><span>Alle 4 Flughäfen, Lockpreis und echter Endpreis</span></div><span class="chip">danach</span></div>
  <div class="tip">${ic('car')}<div><b>3 · Mietwagen</b><span>Kompakt-SUV, Abholung am Flughafen, ohne Selbstbeteiligung</span></div><span class="chip">danach</span></div></div>
  <div class="side-note" style="padding:0">${ic('edit')}<span>Gebucht wird nichts ohne Brunos Go.</span></div>
- <div class="foot"><a class="btn ghost" href="#start">Zur Startseite</a><a class="btn sun" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(wishText())}">Per WhatsApp an Bruno${ic('chev')}</a></div>
+ <div class="foot"><a class="btn ghost" href="#start">Zur Startseite</a>${API?`<button class="btn sun" data-act="qsend">Wünsche abschicken${ic('chev')}</button>`:`<a class="btn sun" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(wishText())}">Per WhatsApp an Bruno${ic('chev')}</a>`}</div>
  </section><aside class="r">${passHTML(15)}<div class="side-note">${ic('check')}<span>Die Bordkarte wird zum Cockpit eurer Reise.</span></div></aside></div>`}
 
 /* ---------- Start ---------- */
@@ -154,7 +162,7 @@ const topbar=(t,extra='')=>`<div class="top"><div class="logo"><i></i>${t}</div>
 /* ---------- Cockpit ---------- */
 function homeView(){
  const f=F.find(x=>x.id===S.fly)||bestF,car=bestC,d=days(),v=S.vote,arr=addMin(f.outA,30),ret=addMin(f.back,-120);
- const voteChip=v?st(ic('check')+'Du hast abgestimmt','ok'):st('Abstimmung läuft','sun');
+ const voteChip=v?st(ic('check')+'Du hast abgestimmt','ok'):st('Abstimmung läuft'+(S.stand&&S.stand.stimmen?' · '+S.stand.stimmen+(S.stand.stimmen===1?' Stimme':' Stimmen'):''),'sun');
  const ipad=`<div class="ck ip-only">
  <section class="hero"><img src="${T.titelbild}" alt="" class="vth"><a class="hlink" href="#stay" aria-label="Unterkünfte ansehen"></a>
   <div class="t"><div>${voteChip}<h1 class="bc">${esc(T.titel)}</h1><p>${T.zeitraum} · ${T.naechte} Nächte · ${esc(T.wer)}</p></div>
@@ -274,7 +282,7 @@ function voteView(){const p=S.picks,n=p.length,v=S.vote;
  if(v&&!S.revote)return shell('vote',`${topbar('Abstimmung')}<div class="vt pg">${st(ic('check')+'Deine Stimme ist angekommen','ok')}<h1 class="bc">Danke, ${esc(v.name)}!</h1>
   <div class="box" style="max-width:560px"><span class="k">Deine Wahl ${v.fuer==='Unser Haushalt'?'für euren Haushalt':''}</span>${v.picks.map((x,i)=>`<div class="vrow2"><em>${i+1}</em><b>${esc(x)}</b><span class="sub">${3-i} ${3-i===1?'Punkt':'Punkte'}</span></div>`).join('')}
   <div class="pbtns"><a class="btn" href="#stay">Häuser ansehen</a><button class="btn ghost" data-act="revote">Meine Wahl ändern</button></div>
-  <span class="sub">Jeder Name zählt nur einmal. Stimmst du neu ab, ersetzt das deine alte Wahl. Bruno zählt aus und meldet sich mit dem Ergebnis.</span></div></div>`);
+  <span class="sub">Jeder Name zählt nur einmal. Stimmst du neu ab, ersetzt das deine alte Wahl. ${API?'':'Bruno zählt aus und meldet sich mit dem Ergebnis.'}</span></div>${standHTML()}</div>`);
  const rest=H.filter(h=>!p.includes(h.n));
  const q=n===0?'Welches Haus ist dein Favorit?':n===1?'Und auf Platz 2?':n===2?'Bleibt Platz 3':'Fast fertig';
  return shell('vote',`${topbar('Abstimmung')}<div class="vt pg">
@@ -289,16 +297,32 @@ async function sendVote(){const nm=($('#vname').value||'').trim();if(!nm){$('#vh
  const fuer=S.fuer||'Nur ich',fm=T.form,q=new URLSearchParams({[fm.p1]:S.picks[0],[fm.p2]:S.picks[1],[fm.p3]:S.picks[2],[fm.fuer]:fuer,[fm.name]:nm,submit:'Submit'});
  S.me=nm;S.sending=true;route(true);
  try{await fetch(fm.url+'?'+q,{mode:'no-cors'});
-  S.vote={name:nm,fuer,picks:S.picks.slice(),at:Date.now()};localStorage.setItem(VKEY,JSON.stringify(S.vote));S.revote=false;S.sending=false;S.picks=[];route(true);toast('Danke '+nm+', deine Stimme ist angekommen.')}
+  S.vote={name:nm,fuer,picks:S.picks.slice(),at:Date.now()};localStorage.setItem(VKEY,JSON.stringify(S.vote));S.revote=false;S.sending=false;S.picks=[];route(true);toast('Danke '+nm+', deine Stimme ist angekommen.');setTimeout(()=>loadStand(true),2500)}
  catch(e){S.sending=false;route(true);toast('Keine Verbindung. Bitte gleich nochmal versuchen.')}}
 
 /* ---------- Wünsche ---------- */
 function wishView(){
- return shell('wish',`${topbar('Wünsche')}<div class="ws"><div><h1 class="bc" style="font-size:clamp(34px,4vw,44px)">Eure Wünsche</h1><p class="lead">Danach wurde gesucht. Soll sich etwas ändern, sag es Bruno, dann wird neu gesucht.</p>
+ const wa=`<a class="btn ghost" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('Wegweiser '+T.titel+': Ich würde gern etwas an den Wünschen ändern: ')}">${ic('edit')}Änderung per WhatsApp an Bruno</a>`;
+ const form=API?`<div class="box wform"><span class="k">Etwas ändern oder ergänzen?</span>
+ <div class="pills sm" id="wb">${['Unterkunft','Flüge','Mietwagen','Sonstiges'].map(b=>`<button class="pill ${S.wb===b?'on':''}" data-wb="${b}">${b}</button>`).join('')}</div>
+ <textarea id="wtext" class="ta" placeholder="Zum Beispiel: Lieber ein Haus mit flachem Garten für die Kleinen"></textarea>
+ <input id="wname" class="vname" placeholder="Dein Vorname" autocomplete="given-name" value="${esc(S.me||(S.vote&&S.vote.name)||'')}">
+ <div id="whint" class="vhint"></div>
+ <button class="btn sun" data-act="wsend" ${S.wsend?'disabled':''}>${S.wsend?'<i class="spin"></i>Wird gesendet':'Wunsch abschicken'}</button>
+ <span class="sub" style="font-size:12.5px">Kein Konto nötig. Bruno sieht deinen Wunsch sofort, gesucht wird erst nach seinem Go.</span></div>
+ ${S.wl&&S.wl.length?`<div class="wsec"><span class="k" style="display:block;margin-top:18px">Eingegangene Wünsche</span>${S.wl.slice().reverse().map(w=>`<div class="wrow"><span><small>${esc(w.bereich||'')} · ${esc(w.name||'ohne Namen')}</small><b>${esc(w.text)}</b></span></div>`).join('')}</div>`:''}`
+ :`<div class="pbtns" style="margin-top:14px">${wa}</div>`;
+ return shell('wish',`${topbar('Wünsche')}<div class="ws"><div><h1 class="bc" style="font-size:clamp(34px,4vw,44px)">Eure Wünsche</h1><p class="lead">Danach wurde gesucht. Soll sich etwas ändern, ${API?'schreib es hier rein':'sag es Bruno, dann wird neu gesucht'}.</p>
  <div class="wsec">${T.wuensche.map(([k,x])=>`<div class="wrow"><span><small>${k}</small><b>${esc(x)}</b></span></div>`).join('')}</div>
- <div class="pbtns" style="margin-top:14px"><a class="btn ghost" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('Wegweiser '+T.titel+': Ich würde gern etwas an den Wünschen ändern: ')}">${ic('edit')}Änderung per WhatsApp an Bruno</a></div></div>
+ ${form}</div>
  <div class="box" style="position:sticky;top:20px"><span class="k">Reise</span><h3 class="bc" style="font-size:30px">${esc(T.titel)}</h3><span class="sub">${T.zeitraum} · ${T.naechte} Nächte</span>
  <div class="checks"><span>${ic('check')}Unterkünfte live geprüft ${T.geprueft}</span><span>${ic('check')}Flüge live geprüft ${T.geprueft}</span><span>${ic('check')}Mietwagen live geprüft ${T.geprueft}</span></div></div></div>`)}
+async function sendWish(){const t=($('#wtext').value||'').trim(),nm=($('#wname').value||'').trim(),h=$('#whint');
+ if(!t){h.textContent='Schreib kurz, was sich ändern soll.';h.className='vhint warn';return}
+ S.me=nm||S.me;S.wsend=true;const b=$('[data-act=wsend]');b.disabled=true;b.innerHTML='<i class="spin"></i>Wird gesendet';
+ try{const j=await api({a:'wunsch',reise:T.id,name:nm,bereich:S.wb,text:t});if(!j.ok)throw 0;
+  S.wsend=false;S.wl=(S.wl||[]).concat([{name:nm,bereich:S.wb,text:t}]);route(true);toast('Danke'+(nm?' '+nm:'')+', dein Wunsch ist bei Bruno.');loadWishes(true)}
+ catch(e){S.wsend=false;b.disabled=false;b.textContent='Wunsch abschicken';h.textContent='Hat nicht geklappt. Bitte gleich nochmal versuchen.';h.className='vhint warn'}}
 
 /* ---------- Router ---------- */
 function initCar(sel,cnt,thumbs){const s=$(sel);if(!s)return;const n=s.children.length;
@@ -329,9 +353,10 @@ function draw(r,quiet){let html;
   sh.querySelector('.nav').replaceWith(t.querySelector('.nav'));app.querySelector('.tabs').replaceWith(t.querySelector('.tabs'));
   m0.replaceWith(t.querySelector('#main'));if(quiet)$('#main .view').style.animation='none'}
  else app.innerHTML=html;
- {const ta=$('.ta');if(ta)ta.value=S.txt}
+ {const ta=$('.ta:not(#wtext)');if(ta)ta.value=S.txt}
  if(r.startsWith('stay-'))initCar('#dc','#dcn','#dt');
  const m=$('#main');if(m)m.scrollTop=keep;const l=$('.qa .l');if(l&&!quiet)l.scrollTop=0;
+ if(r==='vote'||r==='home')loadStand();if(r==='wish')loadWishes();
  document.title=r==='start'||/^q/.test(r)?'Wegweiser':'Wegweiser · '+T.titel}
 addEventListener('hashchange',()=>route());
 app.addEventListener('click',e=>{const b=e.target.closest('button,[data-act]');if(!b)return;const d=b.dataset;
@@ -346,11 +371,14 @@ app.addEventListener('click',e=>{const b=e.target.closest('button,[data-act]');i
  if(d.cut!==undefined){S.picks=S.picks.slice(0,+d.cut);route(true);return}
  if(d.fuer){S.fuer=d.fuer;document.querySelectorAll('#vfuer .pill').forEach(p=>p.classList.toggle('on',p===b));return}
  if(d.act==='send'){sendVote();return}
+ if(d.wb){S.wb=d.wb;document.querySelectorAll('#wb .pill').forEach(p=>p.classList.toggle('on',p===b));return}
+ if(d.act==='wsend'){sendWish();return}
+ if(d.act==='qsend'){b.disabled=true;b.innerHTML='<i class="spin"></i>Wird gesendet';api({a:'wunsch',reise:'neu',name:S.me||'',bereich:'Neue Reise',text:wishText()}).then(j=>{if(!j.ok)throw 0;b.innerHTML='Abgeschickt';toast('Danke, deine Wünsche sind bei Bruno.')}).catch(()=>{b.disabled=false;b.textContent='Nochmal versuchen';toast('Hat nicht geklappt. Bitte gleich nochmal versuchen.')});return}
  if(d.act==='revote'){S.revote=true;S.picks=[];route(true);return}
 });
 app.addEventListener('input',e=>{const t=e.target;
  if(t.id==='ziel'){S.ziel=t.value.trim();const v=passVals(+location.hash.slice(2)),dd=destOf(v);document.querySelectorAll('.route b:last-of-type,.mini b:last-of-type').forEach(b=>{b.textContent=dd;b.classList.toggle('q',dd==='?')});const z=document.querySelectorAll('.pgrid div')[1];if(z)z.querySelector('b').outerHTML=S.ziel?`<b>${esc(S.ziel)}</b>`:'<b class="e">noch offen</b>';return}
- if(t.classList.contains('ta')){S.txt=t.value;return}
+ if(t.classList.contains('ta')&&t.id!=='wtext'){S.txt=t.value;return}
  if(t.id==='vname'){const h=$('#vhint'),nm=t.value.trim(),v=S.vote;const same=v&&key(v.name)===key(nm);h.className='vhint'+(same?' warn':'');h.textContent=same?nm+' hat schon abgestimmt. Abschicken ersetzt diese Stimme, es gibt keine zweite.':''}});
 route(true);
 
