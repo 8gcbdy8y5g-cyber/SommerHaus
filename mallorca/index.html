@@ -20,7 +20,7 @@ body{margin:0;background:var(--sea);color:var(--ink);font:16px/1.5 Inter,system-
 button{font:inherit;color:inherit;cursor:pointer}
 a{color:inherit}
 h1,h2,h3{font-family:Archivo,Inter,sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0}
-#map{position:fixed;inset:0;background:var(--sea);z-index:0}
+#map{position:fixed;inset:0;background:#163a4a;z-index:0}
 .leaflet-container{background:#113141;font:inherit}
 .fe-all{-webkit-mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent),linear-gradient(180deg,transparent,#000 9%,#000 91%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent),linear-gradient(180deg,transparent,#000 9%,#000 91%,transparent);mask-composite:intersect}
 .fe-tl{-webkit-mask-image:linear-gradient(90deg,transparent,#000 14%),linear-gradient(180deg,transparent,#000 14%);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 14%),linear-gradient(180deg,transparent,#000 14%);mask-composite:intersect}
@@ -537,7 +537,7 @@ map.attributionControl.setPrefix(false).addAttribution('Satellitenbild: Esri, Ma
 const IB=L.latLngBounds([39.26,2.33],[39.97,3.49]);
 const OVS=[];
 function addOv(k,nat,fe){const b=SB[k];const o=L.imageOverlay('sat/'+(FILE[k]||k)+(/^i\d$/.test(k)?'.webp':'.jpg'),[[b[0],b[1]],[b[2],b[3]]],{interactive:false,zIndex:nat,className:fe?'fe-'+fe:''}).addTo(map);o.nat=nat;o.key=k;OVS.push(o);vis();return o}
-function vis(){const z=map.getZoom();for(const o of OVS){const e=o.getElement();if(!e)continue;const on=o.nat===8?z<=13.2:z>=o.nat-4.5&&z<=o.nat+(o.nat>=17?3:o.nat===12?3.2:2.6);if(e._on!==on){e._on=on;e.style.display=on?'':'none'}}}
+function vis(){const z=map.getZoom();for(const o of OVS){const e=o.getElement();if(!e)continue;const on=o.nat===8?z<=9.3:z>=o.nat-4.5&&z<=o.nat+(o.nat>=17?3:1.4);if(e._on!==on){e._on=on;e.style.display=on?'':'none'}}}
 map.on('zoom zoomend viewreset',vis);
 const TOWNS=[[9.6,'Palma',39.5696,2.6501],[9.6,'Manacor',39.5696,3.2106],[9.6,'Inca',39.7211,2.9111],[9.6,'Alcúdia',39.8532,3.1213],[9.6,'Pollença',39.8792,3.0157],[9.6,'Sóller',39.7663,2.7151],[9.6,'Felanitx',39.4732,3.1477],[9.6,'Llucmajor',39.4908,2.8913],[9.6,'Santanyí',39.3543,3.1295],[9.6,'Artà',39.695,3.3506],[9.6,'Cala Rajada',39.7106,3.4602],[9.6,'Andratx',39.5746,2.4202],[9.6,'Campos',39.4313,3.0198],
 [10.8,'Cala Millor',39.6047,3.3848],[10.8,'Porto Cristo',39.5423,3.3344],[10.8,'Portocolom',39.4261,3.2647],[10.8,"Cala d'Or",39.3749,3.2303],[10.8,'Cala Figuera',39.3287,3.1683],[10.8,'Colònia de Sant Jordi',39.3184,2.9924],[10.8,'Capdepera',39.7023,3.4322],[10.8,'Son Servera',39.6223,3.3606],[10.8,'Can Picafort',39.7660,3.1520],[10.8,"Port d'Alcúdia",39.842,3.133],[10.8,'Port de Pollença',39.908,3.0828],[10.8,'Valldemossa',39.7108,2.623],[10.8,'Deià',39.7477,2.6483],[10.8,'Santa Ponça',39.5148,2.482],[10.8,'Magaluf',39.5096,2.5357],[10.8,"s'Arenal",39.5086,2.7523],[10.8,'Sineu',39.6431,3.0116],[10.8,'Petra',39.6135,3.1128],[10.8,'Sa Pobla',39.7697,3.0247],[10.8,'Muro',39.7371,3.0567],[10.8,'Porreres',39.5169,3.0228],[10.8,'Sant Llorenç',39.6107,3.2855],[10.8,'Ses Salines',39.3392,3.0541],
