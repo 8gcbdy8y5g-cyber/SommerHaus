@@ -536,7 +536,7 @@ const map=L.map('map',{zoomControl:false,attributionControl:true,minZoom:7.5,max
 map.attributionControl.setPrefix(false).addAttribution('Satellitenbild: Esri, Maxar, Earthstar Geographics');
 const IB=L.latLngBounds([39.26,2.33],[39.97,3.49]);
 const OVS=[];
-function addOv(k,nat,fe){const b=SB[k];const o=L.imageOverlay('sat/'+(FILE[k]||k)+(/^i\d$/.test(k)?'.webp':'.jpg'),[[b[0],b[1]],[b[2],b[3]]],{interactive:false,zIndex:nat,className:fe?'fe-'+fe:''}).addTo(map);o.nat=nat;OVS.push(o);vis();return o}
+function addOv(k,nat,fe){const b=SB[k];const o=L.imageOverlay('sat/'+(FILE[k]||k)+(/^i\d$/.test(k)?'.webp':'.jpg'),[[b[0],b[1]],[b[2],b[3]]],{interactive:false,zIndex:nat,className:fe?'fe-'+fe:''}).addTo(map);o.nat=nat;o.key=k;OVS.push(o);vis();return o}
 function vis(){const z=map.getZoom();for(const o of OVS){const e=o.getElement();if(!e)continue;const on=o.nat===8?z<=13.2:z>=o.nat-4.5&&z<=o.nat+(o.nat>=17?3:o.nat===12?3.2:2.6);if(e._on!==on){e._on=on;e.style.display=on?'':'none'}}}
 map.on('zoom zoomend viewreset',vis);
 const TOWNS=[[9.6,'Palma',39.5696,2.6501],[9.6,'Manacor',39.5696,3.2106],[9.6,'Inca',39.7211,2.9111],[9.6,'Alcúdia',39.8532,3.1213],[9.6,'Pollença',39.8792,3.0157],[9.6,'Sóller',39.7663,2.7151],[9.6,'Felanitx',39.4732,3.1477],[9.6,'Llucmajor',39.4908,2.8913],[9.6,'Santanyí',39.3543,3.1295],[9.6,'Artà',39.695,3.3506],[9.6,'Cala Rajada',39.7106,3.4602],[9.6,'Andratx',39.5746,2.4202],[9.6,'Campos',39.4313,3.0198],
@@ -548,6 +548,7 @@ function visT(){const z=map.getZoom();document.body.classList.toggle('far',z<9.6
 map.on('zoom zoomend viewreset',visT);
 addOv('sea',8,'all');[['i1','tl'],['i2','tr'],['i3','bl'],['i4','br']].forEach(a=>addOv(a[0],12,a[1]));
 const loaded=new Set();
+function trim(keep){for(const f of [...loaded]){if(keep.includes(f))continue;loaded.delete(f);for(let i=OVS.length-1;i>=0;i--){const o=OVS[i];if(o.key&&o.key.slice(0,-1)===f){map.removeLayer(o);OVS.splice(i,1)}}}}
 function ensure(h){if(loaded.has(h.f))return;loaded.add(h.f);addOv(h.f+'a',14,'all');addOv(h.f+'b',16,'all');addOv(h.f+'c',17,'all')}
 function pre(h){if(!h)return;ensure(h);h.ph.slice(0,3).forEach(s=>{const im=new Image();im.src=s})}
 
@@ -693,10 +694,10 @@ async function goTo(t){
  if(t>H.length){openVote();return}
  const my=++tok,from=step;step=t;
  closeSheet(true);$('reopen').classList.add('hide');
- if(t===0){chrome();setFly(true);if(from<0)body.classList.remove('flying');await move(islandView(true),from>0?1.7:.9,from<0);if(my===tok){setFly(false);$('list').classList.remove('hide')}return}
- const h=H[t-1];ensure(h);chrome();setFly(true);map.invalidateSize({pan:false});
+ if(t===0){chrome();setFly(true);if(from<0)body.classList.remove('flying');await move(islandView(true),from>0?1.7:.9,from<0);if(my===tok){setFly(false);$('list').classList.remove('hide');trim([])}return}
+ const h=H[t-1];trim([h.f,from>0&&H[from-1]?H[from-1].f:'']);ensure(h);chrome();setFly(true);map.invalidateSize({pan:false});
  await move(houseView(h),from===0||from<0?2.2:undefined);if(my!==tok)return;
- setFly(false);openSheet(h);pre(H[t]);settle(h);
+ setFly(false);trim([h.f]);openSheet(h);pre(H[t]);settle(h);
 }
 $('next').onclick=()=>goTo(step+1);
 $('prev').onclick=()=>goTo(step-1);
