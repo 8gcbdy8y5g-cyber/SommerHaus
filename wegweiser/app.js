@@ -141,7 +141,7 @@ function startView(){return `<div class="st view"><div class="bg"><img src="${T.
  <div class="c"><span class="k">Hallo!</span><h1 class="bc">Wohin geht’s als Nächstes?</h1>
  <p>Erzähl in ein paar Fragen, was ihr euch wünscht. Danach wird alles live geprüft: Unterkunft, Flüge und Mietwagen.</p>
  <a class="btn sun big" href="#q1">${ic('plane')}Neue Reise planen</a>
- <p class="steps">So läuft’s: Wünsche (5 Min.) <i>›</i> Unterkünfte <i>›</i> Flüge <i>›</i> Mietwagen</p></div>
+ <p class="steps">So läuft’s: <span>Wünsche (5 Min.) <i>›</i></span> <span>Unterkünfte <i>›</i></span> <span>Flüge <i>›</i></span> <span>Mietwagen</span></p></div>
  <div class="past"><span class="k">Eure Reisen</span><div class="row">
  <a class="trip cur" href="#home"><div class="ph"><img src="${T.fotos}h2t-0.jpg" alt=""></div><div><b>${esc(T.titel)}</b><span>${T.kurz} · ${esc(T.art)}</span></div></a>
  </div></div></div>`}
@@ -293,7 +293,8 @@ function voteView(){const p=S.picks,n=p.length,v=S.vote;
  `<div class="box" style="max-width:520px"><label class="k" for="vname">Dein Name</label><input id="vname" class="vname" value="${esc(S.me||(v&&v.name)||'')}" autocomplete="given-name" placeholder="Vorname"><div id="vhint" class="vhint">${v?'Du hast schon als '+esc(v.name)+' abgestimmt. Abschicken ersetzt diese Stimme.':''}</div>
  <div class="pills" id="vfuer"><button class="pill ${S.fuer!=='Unser Haushalt'?'on':''}" data-fuer="Nur ich">Nur ich</button><button class="pill ${S.fuer==='Unser Haushalt'?'on':''}" data-fuer="Unser Haushalt">Für unseren Haushalt</button></div>
  <button class="btn sun" data-act="send" style="height:52px" ${S.sending?'disabled':''}>${S.sending?'<i class="spin"></i>Wird gesendet':'Abschicken'}</button><span class="sub" style="font-size:12.5px">Kein Konto nötig. Deine Stimme geht direkt an Bruno.</span></div>`}</div>`)}
-async function sendVote(){const nm=($('#vname').value||'').trim();if(!nm){$('#vhint').textContent='Bitte gib deinen Namen ein.';$('#vhint').className='vhint warn';return}
+function shake(sel){const e=$(sel);if(!e)return;e.classList.remove('shake');void e.offsetWidth;e.classList.add('shake');e.focus({preventScroll:true})}
+async function sendVote(){const nm=($('#vname').value||'').trim();if(!nm){$('#vhint').textContent='Bitte gib deinen Namen ein.';$('#vhint').className='vhint warn';shake('#vname');return}
  const fuer=S.fuer||'Nur ich',fm=T.form,q=new URLSearchParams({[fm.p1]:S.picks[0],[fm.p2]:S.picks[1],[fm.p3]:S.picks[2],[fm.fuer]:fuer,[fm.name]:nm,submit:'Submit'});
  S.me=nm;S.sending=true;route(true);
  try{await fetch(fm.url+'?'+q,{mode:'no-cors'});
@@ -318,7 +319,7 @@ function wishView(){
  <div class="box" style="position:sticky;top:20px"><span class="k">Reise</span><h3 class="bc" style="font-size:30px">${esc(T.titel)}</h3><span class="sub">${T.zeitraum} · ${T.naechte} Nächte</span>
  <div class="checks"><span>${ic('check')}Unterkünfte live geprüft ${T.geprueft}</span><span>${ic('check')}Flüge live geprüft ${T.geprueft}</span><span>${ic('check')}Mietwagen live geprüft ${T.geprueft}</span></div></div></div>`)}
 async function sendWish(){const t=($('#wtext').value||'').trim(),nm=($('#wname').value||'').trim(),h=$('#whint');
- if(!t){h.textContent='Schreib kurz, was sich ändern soll.';h.className='vhint warn';return}
+ if(!t){h.textContent='Schreib kurz, was sich ändern soll.';h.className='vhint warn';shake('#wtext');return}
  S.me=nm||S.me;S.wsend=true;const b=$('[data-act=wsend]');b.disabled=true;b.innerHTML='<i class="spin"></i>Wird gesendet';
  try{const j=await api({a:'wunsch',reise:T.id,name:nm,bereich:S.wb,text:t});if(!j.ok)throw 0;
   S.wsend=false;S.wl=(S.wl||[]).concat([{name:nm,bereich:S.wb,text:t}]);route(true);toast('Danke'+(nm?' '+nm:'')+', dein Wunsch ist bei Bruno.');loadWishes(true)}
