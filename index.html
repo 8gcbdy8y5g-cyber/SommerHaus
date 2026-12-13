@@ -489,6 +489,20 @@ body.sdrag,body.sdrag *{-webkit-user-select:none;user-select:none;cursor:grabbin
 .ausf{display:flex;flex-wrap:wrap;gap:6px}
 .ausf button{border:0;border-radius:999px;background:var(--fill);color:var(--fg);font:inherit;font-size:13px;font-weight:600;padding:7px 12px;min-height:34px;cursor:pointer}
 .ausf button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+/* Suche im Reiter Ausflüge (Dez. 2026) */
+.aussq{display:flex;gap:8px;margin:2px 0 0}
+.aussq input{flex:1;min-width:0;min-height:44px;border:0;border-radius:999px;background:var(--card);color:var(--fg);font:inherit;font-size:16px;padding:0 16px;box-shadow:inset 0 0 0 1px var(--sep)}
+.aussq input::placeholder{color:var(--fg2)}
+.aussq input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.aussq .btn{flex:none}
+.rgrid .aussq,.rgrid .aus-res{grid-column:1/-1}
+.aus-qh{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.aust mark{background:var(--accent-soft);color:inherit;border-radius:3px;padding:0 1px}
+.aus-part{margin-top:14px}
+.aus-part summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--accent);min-height:44px;display:flex;align-items:center}
+.aus-part summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
+.aus-part .ausgrid{margin-top:6px}
+.aust-q{font-size:13px;line-height:1.4;color:var(--fg2);margin-top:2px}
 .aus-days{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:10px 0 6px}
 .aus-day{background:var(--fill);border-radius:14px;padding:10px 12px;display:grid;gap:2px}
 .aus-day span{font-size:13px;color:var(--fg2)}
@@ -3684,19 +3698,35 @@ function ausPass(z){
   if(f==='drinnen')return z.ort_typ==='drinnen'||z.ort_typ==='beides';if(f==='draussen')return z.ort_typ==='draussen'||z.ort_typ==='beides';
   if(f==='kind')return !!z.kinder;return true;
 }
-function ausTile(z,m,big,dv){
+/* Suche: jedes eingegebene Wort zählt, Groß/klein und Umlaute egal (ä = a), auch Wortteile ("schwimm" findet "Schwimmbad") */
+var AUS_STOP={und:1,oder:1,mit:1,der:1,die:1,das:1,den:1,dem:1,des:1,ein:1,eine:1,einen:1,im:1,in:1,am:1,an:1,auf:1,fur:1,zum:1,zur:1,von:1,vom:1,bei:1,es:1,ist:1};
+function ausNorm(t){return String(t==null?'':t).replace(/[\s\S]/g,function(c){var l=c.toLowerCase();if(l.length!==1)return c;if(l==='ß')return 's';var n=l.normalize?l.normalize('NFD')[0]:l;return n||l;});}
+function ausWords(q){var seen={};return ausNorm(q).split(/[^a-z0-9]+/).filter(function(w){if(w.length<2||AUS_STOP[w]||seen[w])return false;seen[w]=1;return true;});}
+function ausHay(z){
+  var k=AUS_KAT.filter(function(x){return x[0]===z.kat;})[0];
+  return [z.name,z.ort,z.kat,k?k[2]:'',z.kurz,z.saison,z.leistung==='frei'?'frei kostenlos gratis':'50 % Rabatt halber Preis',AUS_TYP[z.ort_typ]||'',z.ort_typ==='beides'?'drinnen draußen':'',z.wasser?'Wasser baden schwimmen':'',z.kinder?'Kind Kinder Familie':''].join(' \n ');
+}
+function ausFind(z,ws){var h=ausNorm(ausHay(z)),n=ausNorm(z.name),hit=0,inName=0;ws.forEach(function(w){if(h.indexOf(w)>=0)hit++;if(n.indexOf(w)>=0)inName++;});return {hit:hit,name:inName};}
+function ausMark(t,ws){
+  t=String(t==null?'':t);if(!ws||!ws.length)return esc(t);
+  var n=ausNorm(t),on=new Array(t.length+1).join('0').split('');
+  ws.forEach(function(w){var i=0;while((i=n.indexOf(w,i))>=0){for(var j=i;j<i+w.length;j++)on[j]='1';i+=w.length;}});
+  var o='',i=0;while(i<t.length){var j=i;while(j<t.length&&on[j]===on[i])j++;var part=esc(t.slice(i,j));o+=on[i]==='1'?'<mark>'+part+'</mark>':part;i=j;}
+  return o;
+}
+function ausTile(z,m,big,dv,qw){
   var done=ausDoneYear(z.id),open=S.ausOpen===z.id,km=ausDist(z),shut=!ausOpenNow(z,m&&m.days[0]?m.days[0].d:null);
   var im=ausImg(z);
   var h='<article class="aust'+(done&&!dv?' done':'')+(open?' open':'')+(big?' big':'')+'" data-id="'+esc(z.id)+'" style="--kc:'+ausCol(z.kat)+'">'+
     '<button type="button" class="aust-h" data-act="ausopen" data-id="'+esc(z.id)+'" aria-expanded="'+open+'">'+
       '<span class="aust-img"><span class="aust-ph">'+esc(z.kat||'Ausflug')+'</span>'+(im?'<img src="'+esc(im)+'" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">':'')+'</span>'+
       '<span class="aust-t">'+
-      '<b class="aust-n">'+esc(z.name)+'</b>'+
-      '<span class="aust-o">'+esc(z.ort||'')+(km!=null?' · '+km+' km':'')+'</span>'+(S.ausK&&!done?'':'<span class="aust-o">'+(S.ausK?'':esc(z.kat||''))+(done&&!dv?(S.ausK?'':' · ')+'gemacht':'')+'</span>')+(dv&&S.ausDone[z.id]?'<span class="aust-o">gemacht am '+esc(dShort(String(S.ausDone[z.id]).slice(0,10)))+'</span>':'')+
-      '<span class="aust-b"><i class="'+(z.leistung==='frei'?'fr':'hf')+'">'+(z.leistung==='frei'?'frei':'50 %')+'</i><i>'+esc(AUS_TYP[z.ort_typ]||'')+'</i>'+(shut?'<i class="sh">'+(ausState(z,m&&m.days[0]?m.days[0].d:null)==='vorbei'?'für '+todayIso().slice(0,4)+' vorbei':'Saisonpause')+'</i>':'')+'</span></span>'+
+      '<b class="aust-n">'+ausMark(z.name,qw)+'</b>'+
+      '<span class="aust-o">'+ausMark(z.ort||'',qw)+(km!=null?' · '+km+' km':'')+'</span>'+(S.ausK&&!done?'':'<span class="aust-o">'+(S.ausK?'':esc(z.kat||''))+(done&&!dv?(S.ausK?'':' · ')+'gemacht':'')+'</span>')+(dv&&S.ausDone[z.id]?'<span class="aust-o">gemacht am '+esc(dShort(String(S.ausDone[z.id]).slice(0,10)))+'</span>':'')+
+      (qw&&qw.length&&!open&&z.kurz&&ausMark(z.kurz,qw).indexOf('<mark>')>=0?'<span class="aust-q">'+ausMark(z.kurz,qw)+'</span>':'')+'<span class="aust-b"><i class="'+(z.leistung==='frei'?'fr':'hf')+'">'+(z.leistung==='frei'?'frei':'50 %')+'</i><i>'+esc(AUS_TYP[z.ort_typ]||'')+'</i>'+(shut?'<i class="sh">'+(ausState(z,m&&m.days[0]?m.days[0].d:null)==='vorbei'?'für '+todayIso().slice(0,4)+' vorbei':'Saisonpause')+'</i>':'')+'</span></span>'+
     '</button>';
   if(open){
-    h+='<div class="aust-x">'+(z.kurz?'<p>'+esc(z.kurz)+'</p>':'')+
+    h+='<div class="aust-x">'+(z.kurz?'<p>'+ausMark(z.kurz,qw)+'</p>':'')+
       '<p class="aust-s">'+(z.saison?'Saison: '+esc(z.saison)+' · ':'')+(z.leistung==='frei'?'einmal kostenlos mit der Karte':'50 % Rabatt mit der Karte')+(z.kinder?' · gut mit Kind':'')+'</p>'+
       '<div class="aust-a">'+(z.url&&/^https:\/\//.test(z.url)?'<a class="btn" href="'+esc(z.url)+'" target="_blank" rel="noopener">Website</a>':'')+(z.rtc&&/^https:\/\/ruhrtopcard\.de\//.test(z.rtc)?'<a class="btn" href="'+esc(z.rtc)+'" target="_blank" rel="noopener">Bei RUHR.TOPCARD</a>':'')+
       '<a class="btn" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(z.name+' '+(z.ort||''))+'" target="_blank" rel="noopener">Route</a>'+
@@ -3717,9 +3747,24 @@ function renderAus(){
   h+='<div class="kpis k22"><button type="button" class="kpi" data-act="ausf" data-f="frei"><b>'+freeOpen+'</b><span>frei, noch offen</span></button><button type="button" class="kpi'+(S.ausDoneV?' on':'')+'" data-act="ausdonev" aria-pressed="'+!!S.ausDoneV+'"><b>'+doneN+'</b><span>'+yr+' schon gemacht ›</span></button></div></section>';
   var sc={};all.forEach(function(z){sc[z.id]=ausScore(z,m);});
   var kats=AUS_KAT.filter(function(k){return all.some(function(z){return z.kat===k[0];});});
-  h='<div class="rtcbar"><button type="button" class="rtcbtn" data-act="rtcopen"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 9.5h19M6 15h4"/></svg>Meine RUHR.TOPCARD</button></div>'+'<div class="auskr" role="group" aria-label="Arten von Ausflügen"><button type="button" class="ausk all" data-act="ausk" data-k="" aria-pressed="'+!S.ausK+'"><span class="ausk-i"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg></span><b>Alle</b><em>'+all.length+'</em></button>'+
+  var hero=h;h='<div class="rtcbar"><button type="button" class="rtcbtn" data-act="rtcopen"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 9.5h19M6 15h4"/></svg>Meine RUHR.TOPCARD</button></div>'+'<div class="auskr" role="group" aria-label="Arten von Ausflügen"><button type="button" class="ausk all" data-act="ausk" data-k="" aria-pressed="'+!S.ausK+'"><span class="ausk-i"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg></span><b>Alle</b><em>'+all.length+'</em></button>'+
     kats.map(function(k){var zs=all.filter(function(z){return z.kat===k[0];}),pic=zs.filter(function(z){return ausImg(z);}).sort(function(a,b){return (b.kinder?1:0)-(a.kinder?1:0)||(ausDist(a)||99)-(ausDist(b)||99);})[0];
-      return '<button type="button" class="ausk" data-act="ausk" data-k="'+esc(k[0])+'" aria-pressed="'+(S.ausK===k[0])+'" style="--kc:'+k[1]+'"><span class="ausk-i">'+(pic?'<img src="'+esc(ausImg(pic))+'" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">':'')+'</span><b>'+esc(k[2])+'</b><em>'+zs.length+'</em></button>';}).join('')+'</div>'+h;
+      return '<button type="button" class="ausk" data-act="ausk" data-k="'+esc(k[0])+'" aria-pressed="'+(S.ausK===k[0])+'" style="--kc:'+k[1]+'"><span class="ausk-i">'+(pic?'<img src="'+esc(ausImg(pic))+'" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">':'')+'</span><b>'+esc(k[2])+'</b><em>'+zs.length+'</em></button>';}).join('')+'</div>'+
+    '<form class="aussq" id="ausSearch" role="search" autocomplete="off"><label class="sr" for="ausQ">Ausflüge durchsuchen</label><input id="ausQ" type="search" enterkeyhint="search" placeholder="Suchen, z. B. Dinosaurier oder Klettern" value="'+esc(S.ausQ||'')+'"><button type="submit" class="btn primary">Suchen</button></form>';
+  if(S.ausQ){
+    var qw=ausWords(S.ausQ),res=all.map(function(z){return {z:z,f:ausFind(z,qw)};}).filter(function(r){return r.f.hit>0;})
+      .sort(function(a,b){return b.f.hit-a.f.hit||b.f.name-a.f.name||(ausDoneYear(a.z.id)?1:0)-(ausDoneYear(b.z.id)?1:0)||(ausDist(a.z)||99)-(ausDist(b.z)||99)||a.z.name.localeCompare(b.z.name,'de');});
+    h+='<section class="rtile aus-res" id="ausList"><div class="aus-qh"><h3>Suche: „'+esc(S.ausQ)+'“</h3><button type="button" class="btn" data-act="ausqclear">Alle Ziele</button></div>'+
+      (!qw.length?'<p class="empty">Bitte ein Wort mit mindestens zwei Buchstaben eingeben.</p>':
+      res.length?(function(){
+        var full=res.filter(function(r){return r.f.hit===qw.length;}),part=res.filter(function(r){return r.f.hit<qw.length;}),g=function(l){return '<div class="ausgrid">'+l.map(function(r){return ausTile(r.z,m,false,false,qw);}).join('')+'</div>';};
+        if(full.length&&qw.length>1)return '<p class="rnote" style="margin:6px 0 10px">'+plural(full.length,'Ziel enthält','Ziele enthalten')+' alle Wörter. Fundstellen sind markiert.</p>'+g(full)+(part.length?'<details class="aus-part"><summary>'+plural(part.length,'weiteres Ziel enthält','weitere Ziele enthalten')+' nur einige Wörter</summary>'+g(part)+'</details>':'');
+        return '<p class="rnote" style="margin:6px 0 10px">'+plural(res.length,'Treffer','Treffer')+(qw.length>1?', keins enthält alle Wörter, die mit den meisten zuerst':'')+'. Fundstellen sind markiert.</p>'+g(res);
+      })():
+      '<p class="empty">Kein Ziel enthält '+(qw.length>1?'eines dieser Wörter':'dieses Wort')+'. Versuch es mit einem Wortteil, zum Beispiel „Schwimm“ statt „Schwimmbäder“.</p>')+'</section>';
+    box.innerHTML=h;return;
+  }
+  h+=hero;
   var byS=function(a,b){return sc[b.id]-sc[a.id]||(ausDist(a)||99)-(ausDist(b)||99)||a.name.localeCompare(b.name,'de');};
   var openL=all.filter(function(z){return !ausDoneYear(z.id);}).sort(byS);
   var topIds={};
@@ -4917,6 +4962,13 @@ $('namesForm').addEventListener('submit',function(ev){
   Promise.all([db.doc('settings/members').set({names:names}),bp]).then(function(){closeSheet();toast('Gespeichert.');},fail);
 });
 document.addEventListener('submit',function(ev){
+  if(!ev.target||ev.target.id!=='ausSearch')return;
+  ev.preventDefault();
+  var q=($('ausQ')&&$('ausQ').value||'').trim();
+  S.ausQ=q;S.ausDoneV=false;S.ausOpen=null;renderAus();
+  if(q){var i=$('ausQ');if(i)i.blur();setTimeout(function(){var l=$('ausList');if(l)l.scrollIntoView({behavior:'smooth',block:'start'});},30);}
+});
+document.addEventListener('submit',function(ev){
   if(!ev.target||ev.target.id!=='favAdd')return;
   ev.preventDefault();
   var v=($('favIn')&&$('favIn').value||'').trim();if(!v)return;
@@ -5405,6 +5457,7 @@ document.addEventListener('click',function(ev){
     case 'rtcopen':rtcShow(true);break;
     case 'ausdonev':S.ausDoneV=!S.ausDoneV;S.ausOpen=null;renderAus();setTimeout(function(){var l=$('ausList');if(l)l.scrollIntoView({behavior:'smooth',block:'start'});},30);break;
     case 'ausk':S.ausDoneV=false;S.ausK=el.dataset.k||'';S.ausOpen=null;try{localStorage.setItem('sommerhaus-ausk',S.ausK);}catch(e){}renderAus();if(S.ausK)setTimeout(function(){var l=$('ausList');if(l)l.scrollIntoView({behavior:'smooth',block:'start'});},30);break;
+    case 'ausqclear':S.ausQ='';S.ausOpen=null;renderAus();break;
     case 'ausopen':S.ausOpen=S.ausOpen===el.dataset.id?null:el.dataset.id;renderAus();break;
     case 'ausdone':ausToggleDone(el.dataset.id);break;
     case 'ausf':S.ausDoneV=false;S.ausF=el.dataset.f||'alle';S.ausOpen=null;try{localStorage.setItem('sommerhaus-ausf',S.ausF);}catch(e){}renderAus();break;
