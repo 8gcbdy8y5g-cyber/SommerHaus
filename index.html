@@ -6133,7 +6133,9 @@ render();
   db.collection('shopping').onSnapshot(function(s){
     S.shop=s.docs.map(toItem);render();
   },onErr);
-  db.collection('doneLog').onSnapshot(function(s){
+  /* Erledigt-Protokoll: nur die letzten 6 Wochen laden (Wochenbericht braucht diese und letzte Woche). Spart Firebase-Lesezugriffe. */
+  var logCol=db.collection('doneLog'),logSrc=logCol.since?logCol.since('date',addDays(todayIso(),-42)):logCol;
+  logSrc.onSnapshot(function(s){
     S.log=s.docs.map(toItem);render();renderTrips();
   },onErr);
   db.collection('shopTrips').onSnapshot(function(s){

@@ -106,7 +106,9 @@ function colApi(path) {
     get: () => F.getDocs(ref).then(snapDocs),
     add: o => F.addDoc(ref, o),
     doc: id => docApi(F.doc(fs, path, id)),
-    onSnapshot: (cb, err) => F.onSnapshot(ref, s => cb(snapDocs(s)), err)
+    onSnapshot: (cb, err) => F.onSnapshot(ref, s => cb(snapDocs(s)), err),
+    // Nur Einträge ab einem Wert beobachten (spart Lesezugriffe bei wachsenden Listen)
+    since: (field, min) => ({ onSnapshot: (cb, err) => F.onSnapshot(F.query(ref, F.where(field, '>=', min)), s => cb(snapDocs(s)), err) })
   };
 }
 const db = Object.freeze({ collection: colApi, doc: path => docApi(F.doc(fs, path)) });
