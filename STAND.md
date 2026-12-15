@@ -1,0 +1,24 @@
+# Stand SommerHaus
+
+Zuletzt aktualisiert: 15.12.2026
+
+## Zuletzt gemacht
+
+- 13.12.: Ausflüge haben eine Suchleiste, Treffer sind markiert
+- 04. und 05.12.: Wegweiser als Reise-App, Mallorca-Rundflug stürzt auf dem iPhone nicht mehr ab
+- 21.11.: Einkauf und Überblick aufgeräumt
+
+## Offen
+
+- [ ] Repo privat machen und zu Firebase Hosting umziehen, persönliche Dateien hinter die Anmeldung (seit 8.11. gewünscht)
+- [ ] `angebote.json` ist auf dem Stand 30.11. bis 5.12. Klären, ob die Sonntagsaufgabe wieder laufen soll
+- [ ] Alte Test-Branches prüfen: `ausfluege-suche`, `diag`, `erinnerung-test`, `louis-wochenplan`, `muelltest`, `weniger-lesen`, `zugangstest`
+- [ ] Idee für später: „Wochenessen“ im Reiter Einkauf, Entwurf `familienplaner_wochenessen_idee.html`
+
+## Entschieden, nicht noch einmal vorschlagen
+
+- Kein Fintech-Look, das Design bleibt
+- Keine Face-ID-Sperre beim Öffnen
+- Kein Wochenbericht per Mail
+- Angebote sind eine Kachel im Einkauf, kein eigener Reiter
+- Beim Einkauf wird nicht angezeigt, wer abgehakt hat
