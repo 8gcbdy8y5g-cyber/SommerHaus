@@ -11,7 +11,11 @@ const app=$('#app');
 const toastEl=$('#toast');let tt;
 const toast=t=>{toastEl.textContent=t;toastEl.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('on'),3400)};
 const key=n=>n.trim().toLowerCase().replace(/\s+/g,' ');
-const H=T.haeuser;H.forEach((h,i)=>{h.i=i;h.ph=j=>T.fotos+h.id+'x-'+j+'.jpg';h.th=j=>T.fotos+h.id+'t-'+j+'.jpg'});
+const H=T.haeuser;
+/* Befristeter Preis: nach dem Stichtag gilt von selbst der danach genannte */
+H.forEach(h=>{if(!h.bis)return;const[d,m,y]=h.bis.split('.').map(Number);if(new Date()<new Date(y,m-1,d+1))return;h.preis=h.nach;
+ h.c=h.c.map(([k,t])=>[k,t.replace(/^Der günstige Preis gilt nur bis .*?, danach .*? €\./,'Der Rabattpreis ist am '+h.bis+' abgelaufen, seitdem '+Math.round(h.nach).toLocaleString('de-DE')+' €.')]);h.bis=null});
+H.forEach((h,i)=>{h.i=i;h.ph=j=>T.fotos+h.id+'x-'+j+'.jpg';h.th=j=>T.fotos+h.id+'t-'+j+'.jpg'});
 const F=T.fluege.liste;F.forEach((f,i)=>{f.id='f'+i;f.end=f.euer[0];f.ex=f.euer[0]-f.base});
 const AIRC={Condor:['DE','#e5a50a'],Ryanair:['FR','#073590'],Eurowings:['EW','#a3195b']};
 const C=T.autos.liste;const tot=c=>c.segs.reduce((a,b)=>a+b,0);C.forEach((c,i)=>{c.id='c'+i;c.end=tot(c)});
@@ -23,6 +27,10 @@ const dShort=iso=>{const d=new Date(iso+'T00:00:00');return ['So','Mo','Di','Mi'
 const VKEY='ww-stimme-'+T.id;
 const loadVote=()=>{try{return JSON.parse(localStorage.getItem(VKEY))}catch(e){return null}};
 const st=(t,cls='')=>`<span class="chip ${cls}">${t}</span>`;
+
+/* Flugstrecke und Auto als Zeichnung */
+const strecke=(a,b)=>`<div class="rt"><b>${a}</b><i></i>${ic('plane')}<i></i><b>${b}</b></div>`;
+const AUTO='<svg class="auto" viewBox="0 0 324 122" aria-hidden="true"><ellipse cx="162" cy="111" rx="150" ry="6" fill="#0a4a7a" opacity=".1"/><path d="M70 17h112" stroke="#073a60" stroke-width="4" stroke-linecap="round"/><path d="M16 88V63c1-9 9-14 21-16l24-22c5-4 10-5 18-5h98c20 0 33 7 54 29l51 8c18 3 26 11 26 25v10c0 5-3 8-8 8H24c-5 0-8-4-8-12z" fill="#0a4a7a"/><path d="M54 47l17-15c3-3 6-4 10-4h35v19z" fill="#cfe2f1"/><path d="M124 28h50c15 0 26 6 40 20h-90z" fill="#cfe2f1"/><path d="M136 28h14l-12 20h-14V38z" fill="#fff" opacity=".45"/><path d="M120 50v44M196 56c4 12 2 28-4 38" stroke="#073a60" stroke-width="2" fill="none" opacity=".7"/><path d="M132 60h14M62 60h14" stroke="#9cc0dc" stroke-width="3" stroke-linecap="round"/><path d="M16 84h292v8c0 5-3 8-8 8H24c-5 0-8-4-8-12z" fill="#0b1b2b" opacity=".55"/><path d="M284 62c12 2 19 6 21 13h-15c-6 0-9-6-6-13z" fill="#fff3ea"/><path d="M16 62h10c3 0 4 10 0 11H16z" fill="#ff7a2f"/><g><circle cx="76" cy="92" r="26" fill="#0b1b2b"/><circle cx="246" cy="92" r="26" fill="#0b1b2b"/><circle cx="76" cy="92" r="13" fill="#dfe6ec"/><circle cx="246" cy="92" r="13" fill="#dfe6ec"/><circle cx="76" cy="92" r="4" fill="#5a6b7c"/><circle cx="246" cy="92" r="4" fill="#5a6b7c"/></g></svg>';
 
 /* ---------- Fragebogen ---------- */
 const SEC=[['Grundlagen',4],['Unterkunft',5],['Flüge',3],['Danach',2]];
@@ -136,14 +144,14 @@ function doneView(){const v=passVals(15),dest=destOf(v);
  </section><aside class="r">${passHTML(15)}<div class="side-note">${ic('check')}<span>Die Bordkarte wird zum Cockpit eurer Reise.</span></div></aside></div>`}
 
 /* ---------- Start ---------- */
-function startView(){return `<div class="st view"><div class="bg"><img src="${T.fotos}h1x-0.jpg" alt=""></div>
+function startView(){return `<div class="st view"><div class="bg"><img src="img/start.jpg" alt=""></div>
  <div class="top"><div class="logo"><i></i>Wegweiser</div></div>
- <div class="c"><span class="k">Hallo!</span><h1 class="bc">Wohin geht’s als Nächstes?</h1>
+ <div class="c"><h1 class="bc">Wohin geht’s als Nächstes?</h1>
  <p>Erzähl in ein paar Fragen, was ihr euch wünscht. Danach wird alles live geprüft: Unterkunft, Flüge und Mietwagen.</p>
  <a class="btn sun big" href="#q1">${ic('plane')}Neue Reise planen</a>
  <p class="steps">So läuft’s: <span>Wünsche (5 Min.) <i>›</i></span> <span>Unterkünfte <i>›</i></span> <span>Flüge <i>›</i></span> <span>Mietwagen</span></p></div>
  <div class="past"><span class="k">Eure Reisen</span><div class="row">
- <a class="trip cur" href="#home"><div class="ph"><img src="${T.fotos}h2t-0.jpg" alt=""></div><div><b>${esc(T.titel)}</b><span>${T.kurz} · ${esc(T.art)}</span></div></a>
+ <a class="trip cur" href="#home"><div class="ph"><img src="${T.fotos}h2t-0.jpg" alt=""></div><div><b>${esc(T.titel)}</b><span>${T.kurz} · ${esc(T.art)}</span></div>${ic('chev')}</a>
  </div></div></div>`}
 
 /* ---------- Gerüst ---------- */
@@ -154,7 +162,7 @@ function shell(cur,inner){
  return `<div class="shell"><aside class="side"><a class="logo" href="#start"><i></i>Wegweiser</a>
  <div class="trip"><span>Aktuelle Reise</span><b>${esc(T.titel)}</b><span>${T.kurz} · ${esc(T.art)}</span></div>
  <nav class="nav">${nav.map(([r,i,t])=>`<a href="#${r}" class="${cur===r?'on':''}">${ic(i)}${t}${r==='stay'?`<em>${H.length}</em>`:r==='vote'?`<span class="d ${vote?'':'dot-o'}"></span>`:''}</a>`).join('')}</nav>
- <div class="who"><span>${ic('users')}${esc(T.wer)}</span><span class="chip ok">${ic('check')}Live geprüft ${T.geprueft}</span></div></aside>
+ <div class="who"><span>${ic('users')}${esc(T.wer)}</span><span class="lg">${ic('check')}Live geprüft ${T.geprueft}</span></div></aside>
  <main id="main"><div class="view">${inner}</div></main></div>
  <nav class="tabs">${tabs.map(([r,i,t])=>`<a href="#${r}" class="${cur===r?'on':''}">${ic(i)}${t}</a>`).join('')}</nav>`}
 const topbar=(t,extra='')=>`<div class="top"><div class="logo"><i></i>${t}</div>${extra}</div>`;
@@ -164,7 +172,7 @@ function homeView(){
  const f=F.find(x=>x.id===S.fly)||bestF,car=bestC,d=days(),v=S.vote,arr=addMin(f.outA,30),ret=addMin(f.back,-120);
  const voteChip=v?st(ic('check')+'Du hast abgestimmt','ok'):st('Abstimmung läuft'+(S.stand&&S.stand.stimmen?' · '+S.stand.stimmen+(S.stand.stimmen===1?' Stimme':' Stimmen'):''),'sun');
  const ipad=`<div class="ck ip-only">
- <section class="hero"><img src="${T.titelbild}" alt="" class="vth"><a class="hlink" href="#stay" aria-label="Unterkünfte ansehen"></a>
+ <section class="hero"><img src="img/strand.jpg" alt=""><a class="hlink" href="#stay" aria-label="Unterkünfte ansehen"></a>
   <div class="t"><div>${voteChip}<h1 class="bc">${esc(T.titel)}</h1><p>${T.zeitraum} · ${T.naechte} Nächte · ${esc(T.wer)}</p></div>
   <div class="count"><b class="bc">${d}</b><span>Tage bis zum Abflug</span></div></div></section>
  <div class="flow"><div class="day">${dShort(T.von)}</div>
@@ -176,50 +184,46 @@ function homeView(){
   <div class="n">${ic('car')}<b>${ret}</b><span>Auto zurück</span></div>
   <div class="n">${ic('plane')}<b>${f.back}</b><span>Rückflug</span></div></div>
  <div class="cards3">
-  <a class="card" href="#stay"><div class="head"><h2 class="bc">${ic('house')}Unterkünfte</h2>${voteChip}</div>
-   <div class="thumbs">${H.concat(H[0]).slice(0,5).map((h,i)=>`<div><img src="${i?h.th(0):h.ph(0)}" alt="" loading="lazy"></div>`).join('')}</div>
-   <div class="rowx"><b>${H.length} Häuser in der Auswahl</b><small>${eur(minH)} bis ${eur(maxH)} für alle</small></div>
+  <a class="card" href="#stay"><div class="head"><h2 class="bc">${ic('house')}Unterkünfte</h2></div>
+   <div class="thumbs n${Math.min(H.length,4)}">${H.slice(0,4).map((h,i)=>`<div><img src="${h.ph(0)}" alt=""${i?'':' class="vth"'}><span class="pnum" style="background:${h.col}">${i+1}</span></div>`).join('')}</div>
+   <div class="sum1"><b>${H.length} Häuser in der Auswahl</b><small>${eur(minH)} bis ${eur(maxH)} für alle</small></div>
    <span class="go">Alle ansehen${ic('chev')}</span></a>
   <a class="card" href="#fly"><div class="head"><h2 class="bc">${ic('plane')}Flüge</h2>${st(ic('check')+'Empfohlen','ok')}</div>
-   <div class="k">${f.a} · Hin ${dShort(T.von)}</div>
-   <div class="leg"><b>${f.out}</b><small>${f.iata}</small><i></i><small>${T.iata}</small><b>${f.outA}</b></div>
-   <div class="k">Zurück ${dShort(T.bis)}</div>
-   <div class="leg"><b>${f.back}</b><small>${T.iata}</small><i></i><small>${f.iata}</small><b>${f.backA}</b></div>
-   <div class="rowx"><span class="price">${rng(f.euer)}</span><small>für ${esc(T.fluege.fuer)}</small></div>
+   <div class="lg2"><small>Hin ${dShort(T.von)} mit ${f.a}</small>${strecke(f.iata,T.iata)}<div class="tms"><span>${f.out}</span><span>${f.outA}</span></div></div>
+   <div class="lg2"><small>Zurück ${dShort(T.bis)}</small>${strecke(T.iata,f.iata)}<div class="tms"><span>${f.back}</span><span>${f.backA}</span></div></div>
+   <div class="sum1"><span class="price">${rng(f.euer)}</span><small>für ${esc(T.fluege.fuer)}</small></div>
    <span class="go">Alle Flüge vergleichen${ic('chev')}</span></a>
   <a class="card" href="#car"><div class="head"><h2 class="bc">${ic('car')}Mietwagen</h2>${st(ic('check')+'Empfohlen','ok')}</div>
-   <b>${esc(car.car)}</b><small style="color:var(--mut);margin-top:-8px">${car.who} · ${car.gear} · Schalter im ${car.loc}</small>
-   <div class="rowx"><span class="price">${eur(car.end)}</span><small>8 Tage, ohne SB</small></div>
-   <div class="bar"><b style="width:${car.segs[0]/car.end*100}%"></b><s style="width:${(car.segs[1]||0)/car.end*100}%"></s></div>
+   <div class="autoc">${AUTO}</div><div class="sum1"><b>${esc(car.car)}</b><small>${car.who} · ${car.gear} · ${car.loc}</small></div>
    <div class="spec"><span>Kaution<b>${car.dep}</b></span><span>Kofferraum<b>${car.l} l</b></span></div>
+   <div class="sum1"><span class="price">${eur(car.end)}</span><small>8 Tage, ohne Selbstbeteiligung</small></div>
    <span class="go">Alle Autos vergleichen${ic('chev')}</span></a></div>
  <div class="wish"><span class="k">Eure Wünsche</span>${['Pool','Klima','ruhig','strandnah',T.budget].map(x=>st(esc(x))).join('')}<a class="go" href="#wish">Alle Wünsche${ic('chev')}</a></div></div>`;
- const phone=`<div class="ph-only">${topbar(esc(T.titel),st(ic('users')+'10 + Baby'))}<p style="padding:0 16px 8px;color:var(--mut);font-size:13px">${T.zeitraum} · ${T.naechte} Nächte</p>
- <div class="ck">
- <a class="tile phero" href="#stay"><img src="${T.titelbild}" alt="" class="vth"><div class="c">${voteChip}<h2 class="bc">${H.length} Häuser zur Wahl</h2><p>${eur(minH)} bis ${eur(maxH)} für alle · ${T.naechte} Nächte</p></div></a>
- <div class="tile cd"><span class="k">Bis zum Abflug</span><b class="n bc">${d}</b><small>Tage · ${dShort(T.von)}2027</small></div>
+ const phone=`<div class="ph-only"><div class="ck">
+ <div class="phero"><img src="img/strand.jpg" alt=""><div class="ptop"><div class="logo"><i></i>Wegweiser</div></div><div class="c"><div><h1 class="bc">${esc(T.titel)}</h1><p>${T.zeitraum}</p><p>${esc(T.wer)}</p></div><div class="cdn"><b class="bc">${d}</b><span>Tage noch</span></div></div></div>
+ <a class="tile full" href="#stay"><div class="h"><b>${ic('house')}${H.length} Häuser zur Wahl</b>${v?st('Abgestimmt','ok'):st('Abstimmung läuft','sun')}</div><div class="strip s${Math.min(H.length,4)}">${H.slice(0,4).map((h,i)=>`<div><img src="${h.ph(0)}" alt=""${i?'':' class="vth"'}><span style="background:${h.col}">${i+1}</span></div>`).join('')}</div><div class="rowx"><small class="l0">${eur(minH)} bis ${eur(maxH)} für alle</small><span class="go">Ansehen${ic('chev')}</span></div></a>
+ <a class="tile vt1" href="#vote"><div class="h"><b>${ic('vote')}Abstimmung</b></div><span class="tx">${v?'Deine Stimme ist da.':'Wähle deine Top 3, dauert eine Minute.'}</span><span class="go">${v?'Ansehen':'Abstimmen'}${ic('chev')}</span></a>
  <div class="tile kasse"><div class="h"><b>${ic('wallet')}Flug + Auto</b></div><span class="sum">${eur(f.end+car.end)}</span><div class="bar"><b style="width:${f.end/(f.end+car.end)*100}%"></b><s style="width:${car.end/(f.end+car.end)*100}%"></s></div><div class="l"><span>Flug <b>${Math.round(f.end)}</b></span><span>Auto <b>${car.end}</b></span></div></div>
- <a class="tile full" href="#vote"><div class="h"><b>${ic('vote')}Abstimmung</b>${v?st('Erledigt','ok'):st('Du fehlst noch','sun')}</div><span style="font-size:13.5px;color:var(--mut)">${v?'Deine Wahl: '+v.picks.map((p,i)=>(i+1)+'. '+esc(p)).join(' · '):'Wähle deine Top 3, dauert eine Minute.'}</span></a>
  <a class="tile full" href="#fly"><div class="h"><b>${ic('plane')}Flug · ${f.a}</b>${st('Empfohlen','ok')}</div>
-  <div class="leg"><b>${f.out}</b><small>${f.iata}</small><i></i><small>${T.iata}</small><b>${f.outA}</b></div>
-  <div class="leg"><b>${f.back}</b><small>${T.iata}</small><i></i><small>${f.iata}</small><b>${f.backA}</b></div>
+  <div class="legs"><div class="lg2"><small>Hin ${dShort(T.von)}</small>${strecke(f.iata,T.iata)}<div class="tms"><span>${f.out}</span><span>${f.outA}</span></div></div>
+  <div class="lg2"><small>Zurück ${dShort(T.bis)}</small>${strecke(T.iata,f.iata)}<div class="tms"><span>${f.back}</span><span>${f.backA}</span></div></div></div>
   <div class="rowx"><span class="price">${rng(f.euer)}</span><span class="go">Vergleichen${ic('chev')}</span></div></a>
- <a class="tile full" href="#car"><div class="h"><b>${ic('car')}Mietwagen · ${esc(car.car)}</b>${st('Empfohlen','ok')}</div><small style="color:var(--mut);font-size:12.5px;margin-top:-4px">${car.who} · ${car.loc} · ohne Selbstbeteiligung</small><div class="rowx"><span class="price">${eur(car.end)}</span><span class="go">Vergleichen${ic('chev')}</span></div></a>
+ <a class="tile full" href="#car"><div class="h"><b>${ic('car')}Mietwagen</b>${st('Empfohlen','ok')}</div><div class="carrow"><div class="sum1"><b>${esc(car.car)}</b><small>${car.who} · ${car.loc}, ohne Selbstbeteiligung</small></div>${AUTO}</div><div class="rowx"><span class="price">${eur(car.end)}</span><span class="go">Vergleichen${ic('chev')}</span></div></a>
  <a class="tile full" href="#wish"><div class="h"><b>${ic('list')}Wünsche</b><span class="go">Ansehen${ic('chev')}</span></div><div style="display:flex;flex-wrap:wrap;gap:6px">${['Pool','Klima','ruhig','strandnah'].map(x=>st(x)).join('')}</div></a>
  </div></div>`;
  return shell('home',ipad+phone)}
 
 /* ---------- Unterkünfte ---------- */
 const mark={ok:['check','var(--ok)'],warn:['eye','var(--sunt)'],bad:['eye','#c23b3b']};
+const FX={Schlafzimmer:'moon',Betten:'bed',Strand:'wave'};
 function stayView(){
  return shell('stay',`${topbar('Unterkünfte')}<div class="hs pg">
  <div class="hshead"><div><h1 class="bc">${H.length} Häuser für ${T.ziel}</h1><p class="lead">${T.zeitraum}, ${esc(T.wer)}. Endpreis für alle, live geprüft ${T.geprueft}: frei für eure Daten, mit allen Gebühren.</p></div>
  <a class="btn sun" href="${T.tour}">${ic('play')}Rundflug über die Karte</a></div>
  <div class="hgrid">${H.map(h=>`<a class="hcard" href="#stay-${h.id}"><div class="im"><img src="${h.ph(0)}" alt="" loading="lazy"${h.i===0?' class="vth"':''}><span class="pnum" style="background:${h.col}">${h.i+1}</span>${h.status!=='Sofort buchbar'?`<span class="chip sun stt">${h.status}</span>`:''}</div>
-  <div class="bdy"><span class="sub">${esc(h.ort)} · ${h.site}</span><h3 class="bc">${esc(h.n)}</h3>
-  <div class="rowx"><span class="price">${eur(h.preis)}</span><small>für alle, ${T.naechte} Nächte</small></div>
+  <div class="bdy"><div class="hdr"><div><h3 class="bc">${esc(h.n)}</h3><span class="sub">${esc(h.ort)}</span></div><div class="pr"><span class="price">${eur(h.preis)}</span><small>für alle, ${T.naechte} Nächte</small></div></div>
   ${h.bis?`<span class="exp2">${ic('clock')}Preis nur bis ${h.bis}, danach ${eur(h.nach)}</span>`:''}
-  <div class="kv3">${h.kv.filter(k=>['Schlafzimmer','Betten','Strand'].includes(k[0])).map(([k,x])=>`<span><small>${k}</small><b>${esc(x)}</b></span>`).join('')}</div>
+  <div class="fx">${h.kv.filter(k=>FX[k[0]]).map(([k,x])=>`<span>${ic(FX[k])}${k==='Strand'?'Strand '+esc(x):esc(x)+' '+k}</span>`).join('')}</div>
   <span class="go">Fotos und Details${ic('chev')}</span></div></a>`).join('')}</div>
  <p class="hint">Fotos und Ausstattung stammen aus den Inseraten. Strand-Fahrzeiten sind selbst in Google Maps gemessen.</p></div>`)}
 function detView(id){const h=H.find(x=>x.id===id),n=h.caps.length;
@@ -241,10 +245,10 @@ function detView(id){const h=H.find(x=>x.id===id),n=h.caps.length;
 /* ---------- Flüge ---------- */
 function tkHTML(f,big){const a=AIRC[f.a]||['✈','#555'];const t=x=>f.w?x:`<em>${x}</em>`;
  return `<div class="tk ${big?'big':''}"><div class="a"><div class="al"><span class="badge" style="background:${a[1]}">${a[0]}</span>${f.a} ab ${f.ap}${f.tag?st(f.tag,f.best?'sun':''):''}</div>
- <div class="legs"><div><small>Hinflug ${dShort(T.von)}</small><div class="ap">${f.iata} → ${T.iata}</div><div class="tm">${t(f.out)} – ${f.outA}</div></div><div><small>Rückflug ${dShort(T.bis)}</small><div class="ap">${T.iata} → ${f.iata}</div><div class="tm">${t(f.back)} – ${f.backA}</div></div></div>
+ <div class="legs"><div><small>Hinflug ${dShort(T.von)}</small>${strecke(f.iata,T.iata)}<div class="tms"><span>${t(f.out)}</span><span>${f.outA}</span></div></div><div><small>Rückflug ${dShort(T.bis)}</small>${strecke(T.iata,f.iata)}<div class="tms"><span>${t(f.back)}</span><span>${f.backA}</span></div></div></div>
  <div class="nt">${esc(f.bag)}. ${esc(f.note)}</div></div>
  <div class="b"><span class="price">${rng(f.euer)}</span><div class="bar" style="margin-top:10px"><b style="width:${f.base/f.euer[1]*100}%"></b><s style="width:${(f.euer[1]-f.base)/f.euer[1]*100}%"></s></div>
- <div class="rc"><span><i style="background:#2c6fa3"></i>Lockpreis<b>${eur(f.base)}</b></span><span><i style="background:var(--sun)"></i>+ Gepäck und Sitze<b>${f.euer[0]===f.euer[1]?eur(f.ex):'ab '+eur(f.ex)}</b></span></div>
+ <div class="rc"><span><i class="c1"></i>Lockpreis<b>${eur(f.base)}</b></span><span><i style="background:var(--sun)"></i>+ Gepäck und Sitze<b>${f.euer[0]===f.euer[1]?eur(f.ex):'ab '+eur(f.ex)}</b></span></div>
  <small class="chk">Preis geprüft ${T.geprueft} · ${esc(f.tE)}</small>
  <a class="lnk" target="_blank" rel="noopener" href="${f.url}">Bei ${f.a} öffnen</a></div></div>`}
 function flyView(){
@@ -253,7 +257,7 @@ function flyView(){
  const top=[bestF,wz,cheap],sel=F.find(x=>x.id===S.fly)||bestF;
  return shell('fly',`${topbar('Flüge')}<div class="fl pg"><h1 class="bc">Flüge nach ${T.ziel}, <span class="nw">${T.kurz}2027</span></h1>
  <p class="lead">Für ${esc(T.fluege.fuer)}, hin und zurück. ${esc(T.fluege.hinweis)}</p>
- <div class="top3">${top.map(f=>`<button class="t3 ${f.id===sel.id?'on':''}" data-fly="${f.id}"><small>${f.tag}</small><span class="al"><span class="badge" style="background:${AIRC[f.a][1]}">${AIRC[f.a][0]}</span>${f.a} ab ${f.ap}</span><span class="tm">Hin ${f.out} · Zurück ${f.back}</span><span class="price" style="font-size:26px;margin-top:4px">${rng(f.euer)}</span></button>`).join('')}</div>
+ <div class="top3">${top.map(f=>`<button class="t3 ${f.id===sel.id?'on':''}" data-fly="${f.id}"><small>${f.tag}</small><span class="al"><span class="badge" style="background:${AIRC[f.a][1]}">${AIRC[f.a][0]}</span>${f.a} ab ${f.ap}</span><span class="tm">Hin ${f.out} · Zurück ${f.back}</span><span class="price">${rng(f.euer)}</span></button>`).join('')}</div>
  <p class="hint">Antippen zeigt die Bordkarte darunter. <b>Orange</b> heißt: Uhrzeit liegt außerhalb eurer Wunschzeit (hin vormittags, zurück ab nachmittags).</p>
  <div id="bigtk">${tkHTML(sel,1)}</div>
  ${['DUS','CGN','NRN','DTM'].map(ap=>{const l=F.filter(f=>f.iata===ap).sort((a,b)=>a.end-b.end);return `<div class="grp"><h2 class="bc">${{DUS:'Düsseldorf',CGN:'Köln/Bonn',NRN:'Weeze',DTM:'Dortmund'}[ap]}</h2><small>${ap} · ${l.length?l.length+(l.length>1?' Flüge':' Flug')+', ab '+eur(l[0].end):'keine Direktflüge'}</small></div>`+l.map(f=>tkHTML(f)).join('')}).join('')}
@@ -262,14 +266,14 @@ function flyView(){
 /* ---------- Mietwagen ---------- */
 function slipHTML(c,hero){const g=Math.round(c.l/75);
  return `<div class="slip ${hero?'hero2':''}"><div class="hd"><span>Mietschein · ${T.iata} · ${T.kurz}</span>${c.best?st('Empfehlung','sun'):c.up?`<span class="chip plus">${esc(c.up)}</span>`:c.tag?st('Günstigster Kompakt-SUV'):`<span>${c.via}</span>`}</div>
- <div class="bd"><div><div class="nm">${esc(c.car)}</div><div class="who">${c.who} über ${c.via}</div>
+ <div class="bd"><div><div class="nmr"><div><div class="nm">${esc(c.car)}</div><div class="who">${c.who} über ${c.via}</div></div>${hero?AUTO:''}</div>
  <div class="fields"><div><small>Abholung</small><span class="${c.loc==='Terminal'?'t':'s'}">${c.loc}</span></div><div><small>Getriebe</small>${c.gear}</div><div><small>Kaution · SB</small>${c.dep} · ${c.sb}</div><div><small>Kofferraum ${c.l} l</small><div class="gauge">${Array.from({length:8},(_,i)=>`<i class="${i<g?'f':''}"></i>`).join('')}</div></div></div>
  <p class="why2">${esc(c.note)}</p></div>
  <div style="display:flex;flex-direction:column"><span class="k">Ohne Selbstbeteiligung</span><span class="price" style="font-size:${hero?48:40}px">${eur(c.end)}</span>
  <div class="bar" style="margin-top:10px"><b style="width:${c.segs[0]/c.end*100}%"></b><s style="width:${(c.segs[1]||0)/c.end*100}%"></s></div>
  <div class="rc"><span><i style="background:#2c6fa3"></i>Preis mit Selbstbeteiligung<b>${eur(c.segs[0])}</b></span><span><i style="background:var(--sun)"></i>+ Rückerstattung der SB<b>${eur(c.segs[1]||0)}</b></span></div>
  <small class="chk" style="margin-top:10px">Preis geprüft ${T.geprueft}</small>
- <a class="lnk go" target="_blank" rel="noopener" href="${c.u}" style="margin-top:8px">Bei Check24 öffnen →</a>${c.us?`<a class="lnk" target="_blank" rel="noopener" href="${c.us}" style="font-size:13px;color:var(--mut);margin-top:4px">Variante mit SB ansehen</a>`:''}</div></div></div>`}
+ <a class="lnk go" target="_blank" rel="noopener" href="${c.u}" style="margin-top:8px">Bei Check24 öffnen</a>${c.us?`<a class="lnk" target="_blank" rel="noopener" href="${c.us}" style="font-size:13px;color:var(--mut);margin-top:4px">Variante mit SB ansehen</a>`:''}</div></div></div>`}
 function carView(){const grp=(g,t,s)=>{const l=C.filter(c=>c.g===g&&!c.best);return l.length?`<div class="grp"><h2 class="bc">${t}</h2><small>${s}</small></div><div class="mwgrid">${l.map(c=>slipHTML(c)).join('')}</div>`:''};
  return shell('car',`<div class="mw">${topbar('Mietwagen')}<div class="in pg"><h1 class="bc">Mietwagen in ${T.ankunft}, <span class="nw">${T.kurz}2027</span></h1>
  <p class="lead">${esc(T.autos.hinweis)} Hauptpreis immer ohne Selbstbeteiligung, darunter was es mit kosten würde.</p>
@@ -289,7 +293,7 @@ function voteView(){const p=S.picks,n=p.length,v=S.vote;
  <div class="prog">${[0,1,2,3].map(i=>`<i class="${i<n?'on':i===n?'now':''}"></i>`).join('')}</div>
  <div><span class="k">${n<3?'Schritt '+(n+1)+' von 3':'Name und abschicken'} · Platz 1 gibt 3 Punkte</span><h1 class="bc" style="margin-top:6px">${q}</h1></div>
  ${n?`<div class="picked">${p.map((x,i)=>`<span><em>${i+1}</em>${esc(x)}<button data-cut="${i}">ändern</button></span>`).join('')}</div>`:''}
- ${n<3?`<div class="qcards">${rest.map(h=>`<div class="qcard"><a class="im" href="#stay-${h.id}" aria-label="${esc(h.n)} ansehen"><img src="${h.ph(0)}" alt="" loading="lazy"><span class="pnum" style="background:${h.col}">${h.i+1}</span></a><div class="bdy"><h3 class="bc">${esc(h.n)}</h3><span class="sub">${esc(h.ort)} · ${eur(h.preis)}</span>${h.bis?`<span class="exp2">${ic('clock')}Preis nur bis ${h.bis}</span>`:''}<button class="btn ${n===0?'sun':''}" data-pick="${esc(h.n)}">${n===0?'Das ist mein Favorit':'Auf Platz '+(n+1)}</button></div></div>`).join('')}</div>`:
+ ${n<3?`<div class="qcards">${rest.map(h=>`<div class="qcard"><a class="im" href="#stay-${h.id}" aria-label="${esc(h.n)} ansehen"><img src="${h.ph(0)}" alt="" loading="lazy"><span class="pnum" style="background:${h.col}">${h.i+1}</span></a><div class="bdy"><h3 class="bc">${esc(h.n)}</h3><span class="sub">${esc(h.ort)}</span><div class="fx">${h.kv.filter(k=>FX[k[0]]).map(([k,x])=>`<span>${ic(FX[k])}${k==='Strand'?'Strand '+esc(x):esc(x)+' '+k}</span>`).join('')}</div><span class="price">${eur(h.preis)}</span>${h.bis?`<span class="exp2">${ic('clock')}Preis nur bis ${h.bis}</span>`:''}<button class="btn ${n===0?'sun':''}" data-pick="${esc(h.n)}">${n===0?'Das ist mein Favorit':'Auf Platz '+(n+1)}</button></div></div>`).join('')}</div>`:
  `<div class="box" style="max-width:520px"><label class="k" for="vname">Dein Name</label><input id="vname" class="vname" value="${esc(S.me||(v&&v.name)||'')}" autocomplete="given-name" placeholder="Vorname"><div id="vhint" class="vhint">${v?'Du hast schon als '+esc(v.name)+' abgestimmt. Abschicken ersetzt diese Stimme.':''}</div>
  <div class="pills" id="vfuer"><button class="pill ${S.fuer!=='Unser Haushalt'?'on':''}" data-fuer="Nur ich">Nur ich</button><button class="pill ${S.fuer==='Unser Haushalt'?'on':''}" data-fuer="Unser Haushalt">Für unseren Haushalt</button></div>
  <button class="btn sun" data-act="send" style="height:52px" ${S.sending?'disabled':''}>${S.sending?'<i class="spin"></i>Wird gesendet':'Abschicken'}</button><span class="sub" style="font-size:12.5px">Kein Konto nötig. Deine Stimme geht direkt an Bruno.</span></div>`}</div>`)}
@@ -302,9 +306,10 @@ async function sendVote(){const nm=($('#vname').value||'').trim();if(!nm){$('#vh
  catch(e){S.sending=false;route(true);toast('Keine Verbindung. Bitte gleich nochmal versuchen.')}}
 
 /* ---------- Wünsche ---------- */
+const WI={'Wer fährt mit?':'users','Wann?':'cal',Unterkunft:'house',Pflicht:'check','Flüge':'plane','Gepäck':'bag',Mietwagen:'car'};
 function wishView(){
  const wa=`<a class="btn ghost" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('Wegweiser '+T.titel+': Ich würde gern etwas an den Wünschen ändern: ')}">${ic('edit')}Änderung per WhatsApp an Bruno</a>`;
- const form=API?`<div class="box wform"><span class="k">Etwas ändern oder ergänzen?</span>
+ const form=API?`<div class="box wform"><h3 class="bc">Etwas ändern oder ergänzen?</h3>
  <div class="pills sm" id="wb">${['Unterkunft','Flüge','Mietwagen','Sonstiges'].map(b=>`<button class="pill ${S.wb===b?'on':''}" data-wb="${b}">${b}</button>`).join('')}</div>
  <textarea id="wtext" class="ta" placeholder="Zum Beispiel: Lieber ein Haus mit flachem Garten für die Kleinen"></textarea>
  <input id="wname" class="vname" placeholder="Dein Vorname" autocomplete="given-name" value="${esc(S.me||(S.vote&&S.vote.name)||'')}">
@@ -314,10 +319,9 @@ function wishView(){
  ${S.wl&&S.wl.length?`<div class="wsec"><span class="k" style="display:block;margin-top:18px">Eingegangene Wünsche</span>${S.wl.slice().reverse().map(w=>`<div class="wrow"><span><small>${esc(w.bereich||'')} · ${esc(w.name||'ohne Namen')}</small><b>${esc(w.text)}</b></span></div>`).join('')}</div>`:''}`
  :`<div class="pbtns" style="margin-top:14px">${wa}</div>`;
  return shell('wish',`${topbar('Wünsche')}<div class="ws"><div><h1 class="bc" style="font-size:clamp(34px,4vw,44px)">Eure Wünsche</h1><p class="lead">Danach wurde gesucht. Soll sich etwas ändern, ${API?'schreib es hier rein':'sag es Bruno, dann wird neu gesucht'}.</p>
- <div class="wsec">${T.wuensche.map(([k,x])=>`<div class="wrow"><span><small>${k}</small><b>${esc(x)}</b></span></div>`).join('')}</div>
- ${form}</div>
- <div class="box" style="position:sticky;top:20px"><span class="k">Reise</span><h3 class="bc" style="font-size:30px">${esc(T.titel)}</h3><span class="sub">${T.zeitraum} · ${T.naechte} Nächte</span>
- <div class="checks"><span>${ic('check')}Unterkünfte live geprüft ${T.geprueft}</span><span>${ic('check')}Flüge live geprüft ${T.geprueft}</span><span>${ic('check')}Mietwagen live geprüft ${T.geprueft}</span></div></div></div>`)}
+ <div class="wlist">${T.wuensche.map(([k,x])=>`<div>${ic(WI[k]||'check')}<span><small>${k}</small><b>${esc(x)}</b></span></div>`).join('')}</div></div>
+ <div class="wside">${form}
+ <div class="checks"><span>${ic('check')}Unterkünfte, Flüge und Mietwagen live geprüft ${T.geprueft}</span></div></div></div>`)}
 async function sendWish(){const t=($('#wtext').value||'').trim(),nm=($('#wname').value||'').trim(),h=$('#whint');
  if(!t){h.textContent='Schreib kurz, was sich ändern soll.';h.className='vhint warn';shake('#wtext');return}
  S.me=nm||S.me;S.wsend=true;const b=$('[data-act=wsend]');b.disabled=true;b.innerHTML='<i class="spin"></i>Wird gesendet';
