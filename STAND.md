@@ -1,9 +1,10 @@
 # Stand SommerHaus
 
-Zuletzt aktualisiert: 15.12.2026
+Zuletzt aktualisiert: 23.12.2026
 
 ## Zuletzt gemacht
 
+- 23.12.: Wegweiser und Mallorca-Rundflug mit neuer Optik (größere Fotos, Bordkarten, gleiche Schrift und Farben)
 - 13.12.: Ausflüge haben eine Suchleiste, Treffer sind markiert
 - 04. und 05.12.: Wegweiser als Reise-App, Mallorca-Rundflug stürzt auf dem iPhone nicht mehr ab
 - 21.11.: Einkauf und Überblick aufgeräumt
