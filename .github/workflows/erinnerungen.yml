@@ -1,38 +1,61 @@
 name: Erinnerungen
 on:
   schedule:
-    # 7 und 19 Uhr in Berlin, Sommer- und Winterzeit (das Skript prüft die Berliner Uhrzeit)
-    - cron: '0 5,6 * * *'
-    - cron: '0 17,18 * * *'
+    # Versand um 7 und 19 Uhr in Berlin. GitHub startet oft Stunden zu spät, deshalb stündlich: scripts/warten.mjs wartet bis zur Versandzeit.
+    - cron: '17 * * * *'
   push:
     branches: [erinnerung-test]
   workflow_dispatch:
     inputs:
       mode:
-        description: 'test, morning oder evening'
+        description: 'test, morning, evening oder auto (wartet bis 7 oder 19 Uhr)'
         default: 'test'
 permissions:
   contents: read
+  actions: read
 jobs:
   senden:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - run: npm install --no-save --no-audit --no-fund web-push@3.6.7
+      - name: Auf die Versandzeit warten
+        id: zeit
+        run: node scripts/warten.mjs
+        env:
+          MODE: ${{ github.event_name == 'push' && 'test' || github.event.inputs.mode || 'auto' }}
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Schon verschickt?
+        id: schon
+        if: steps.zeit.outputs.key != ''
+        uses: actions/cache/restore@v4
+        with:
+          path: verschickt.txt
+          key: erinnerung-${{ steps.zeit.outputs.key }}
+      - if: steps.zeit.outputs.mode != '' && steps.schon.outputs.cache-hit != 'true'
+        run: npm install --no-save --no-audit --no-fund web-push@3.6.7
       - name: Zugang entschlüsseln
+        if: steps.zeit.outputs.mode != '' && steps.schon.outputs.cache-hit != 'true'
         env:
           SH_KEY: ${{ secrets.SH_KEY }}
         run: |
           if [ -z "$SH_KEY" ]; then echo "Geheimnis SH_KEY fehlt"; exit 1; fi
           printf '%s' "$SH_KEY" > /tmp/k && openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -a -in scripts/geheim.enc -pass file:/tmp/k > /tmp/g.json && rm /tmp/k
-      - run: node scripts/erinnerung.mjs
+      - name: Verschicken
+        if: steps.zeit.outputs.mode != '' && steps.schon.outputs.cache-hit != 'true'
+        run: node scripts/erinnerung.mjs && date > verschickt.txt
         env:
-          MODE: ${{ github.event_name == 'push' && 'test' || github.event.inputs.mode || 'auto' }}
+          MODE: ${{ steps.zeit.outputs.mode }}
           SECRETS_FILE: /tmp/g.json
           FIREBASE_API_KEY: AIzaSyD3VwPMgOV75f1NDhJYDTx-K4l3P0bbWbM
           FIREBASE_PROJECT: sommerhaus-5bb17
           VAPID_PUBLIC_KEY: BGwLowHuGJUw0ryYCoWR6bfw2hhreQrkllaUELXBCPMlnHUeFIToxCjstX_gyhABcg2pniwWrKFvfGSkYPqMgYI
+      - name: Merken, dass verschickt ist
+        if: steps.zeit.outputs.key != '' && steps.schon.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: verschickt.txt
+          key: erinnerung-${{ steps.zeit.outputs.key }}

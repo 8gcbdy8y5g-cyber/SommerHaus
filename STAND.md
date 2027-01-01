@@ -4,6 +4,7 @@ Zuletzt aktualisiert: 01.01.2027
 
 ## Zuletzt gemacht
 
+- 01.01.: Erinnerungen starten stündlich und warten bis 7 oder 19 Uhr, weil GitHub oft Stunden zu spät startet (`scripts/warten.mjs`). Kostet viele Actions-Minuten, nur im öffentlichen Repo gratis: vor „Repo privat“ umstellen
 - 01.01.: Neuer Reiter „Rezepte“ für den Thermomix mit Wunsch oder Link, Freigabe und Cookidoo-Liste
 - 23.12.: Wegweiser und Mallorca-Rundflug mit neuer Optik (größere Fotos, Bordkarten, gleiche Schrift und Farben)
 - 13.12.: Ausflüge haben eine Suchleiste, Treffer sind markiert
