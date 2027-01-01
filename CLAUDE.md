@@ -35,11 +35,18 @@ Vor jedem Push deshalb `git pull --rebase`. Diese drei Dateien nie von Hand übe
 3. Vor dem Veröffentlichen fragen. Ausnahme: `angebote.json` darf ohne Rückfrage hoch.
 4. Danach kurz sagen, was vorher war und was jetzt ist, und den Link mitschicken.
 
+## Reiter Rezepte (Thermomix)
+
+- Ablauf: gewünscht, prüfen, freigegeben, in Cookidoo. „Freigeben“ drückt nur ein Mensch, nie Claude.
+- Claude legt ein Rezept so ab: Reiter öffnen, Wunsch antippen, „Rezept einfügen“, JSON einsetzen. Das Format steht in `index.html` über `REZ_MAX`.
+- Nur freigegebene Rezepte in Cookidoo eintragen (Chrome auf dem Mac), danach „Ist in Cookidoo“ drücken. Höchstens 10 gleichzeitig.
+- Alles liegt in einem Dokument (`settings/rezepte`) und wird erst beim Öffnen des Reiters gelesen. Rezepte gehören nicht ins Repo.
+
 ## Gestaltung
 
 - Warmes Terrakotta passend zum Logo „Wochenlatten“, Logo-Schrift Jost. Akzentfarbe je Gerät wählbar.
 - Das Aussehen bleibt, wie es ist. Nicht ungefragt umgestalten.
-- Reihenfolge der Reiter: Kalender, Einkauf, Überblick, Ausflüge.
+- Reihenfolge der Reiter: Kalender, Einkauf, Überblick, Ausflüge, Rezepte.
 
 ## Vorsicht
 

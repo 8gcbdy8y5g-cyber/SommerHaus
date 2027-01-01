@@ -95,6 +95,7 @@ function docApi(ref) {
   return {
     get: () => F.getDoc(ref).then(snapDoc),
     set: o => F.setDoc(ref, o),
+    merge: o => F.setDoc(ref, o, { merge: true }),
     update: o => F.updateDoc(ref, o),
     delete: () => F.deleteDoc(ref),
     onSnapshot: (cb, err) => F.onSnapshot(ref, d => cb(snapDoc(d)), err)
