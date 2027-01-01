@@ -39,6 +39,7 @@ Vor jedem Push deshalb `git pull --rebase`. Diese drei Dateien nie von Hand übe
 
 - Ablauf: gewünscht, prüfen, freigegeben, in Cookidoo. „Freigeben“ drückt nur ein Mensch, nie Claude.
 - Claude legt ein Rezept so ab: Reiter öffnen, Wunsch antippen, „Rezept einfügen“, JSON einsetzen. Das Format steht in `index.html` über `REZ_MAX`.
+- Ein Wunsch kann einen Link zum Original haben. Mengen übernehmen, Schritte in eigenen Worten für den Thermomix schreiben. Ist der Link nicht lesbar, nachfragen statt raten.
 - Nur freigegebene Rezepte in Cookidoo eintragen (Chrome auf dem Mac), danach „Ist in Cookidoo“ drücken. Höchstens 10 gleichzeitig.
 - Alles liegt in einem Dokument (`settings/rezepte`) und wird erst beim Öffnen des Reiters gelesen. Rezepte gehören nicht ins Repo.
 

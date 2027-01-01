@@ -4,7 +4,7 @@ Zuletzt aktualisiert: 01.01.2027
 
 ## Zuletzt gemacht
 
-- 01.01.: Neuer Reiter „Rezepte“ für den Thermomix mit Wunsch, Freigabe und Cookidoo-Liste
+- 01.01.: Neuer Reiter „Rezepte“ für den Thermomix mit Wunsch oder Link, Freigabe und Cookidoo-Liste
 - 23.12.: Wegweiser und Mallorca-Rundflug mit neuer Optik (größere Fotos, Bordkarten, gleiche Schrift und Farben)
 - 13.12.: Ausflüge haben eine Suchleiste, Treffer sind markiert
 - 04. und 05.12.: Wegweiser als Reise-App, Mallorca-Rundflug stürzt auf dem iPhone nicht mehr ab

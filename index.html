@@ -550,6 +550,7 @@ body.sdrag,body.sdrag *{-webkit-user-select:none;user-select:none;cursor:grabbin
 .rz-hin{margin:0;font-size:14px;line-height:1.45;color:var(--fg2);overflow-wrap:anywhere}
 .rz-act{display:flex;flex-wrap:wrap;gap:8px}
 .rz-del{color:var(--red)}
+.rz-src{justify-self:start;max-width:100%;text-decoration:none;overflow-wrap:anywhere}
 .rz-form{display:grid;gap:8px}
 .rz-form label{font-size:14px;font-weight:600}
 .rz-form textarea{width:100%;border:0;border-radius:12px;background:var(--fill);color:var(--fg);font:inherit;font-size:16px;padding:12px;resize:vertical}
@@ -1075,7 +1076,8 @@ body.ldragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
     <div class="rgrid" id="aus" aria-label="Ausflüge"></div>
   </div>
   <div id="rezView" hidden>
-    <form class="aussq" id="rezWish" autocomplete="off"><label class="sr" for="rezIn">Rezept wünschen</label><input id="rezIn" maxlength="120" enterkeyhint="done" placeholder="Was möchtest du kochen?"><button type="submit" class="btn primary">Wünschen</button></form>
+    <form class="aussq" id="rezWish" autocomplete="off"><label class="sr" for="rezIn">Gericht oder Link zu einem Rezept</label><input id="rezIn" maxlength="1000" enterkeyhint="done" autocapitalize="sentences" placeholder="Gericht oder Link"><button type="submit" class="btn primary">Wünschen</button></form>
+    <p class="rnote" id="rezHint" style="margin:-4px 16px 0">Ein Link geht von Instagram oder jeder anderen Seite.</p>
     <div class="rgrid" id="rez" aria-label="Thermomix-Rezepte"></div>
   </div>
   <div id="moreView" hidden>
@@ -4675,7 +4677,7 @@ function render(){
 /* Thermomix-Rezepte
    Alles liegt in einem einzigen Dokument settings/rezepte: {r:{<id>:Eintrag}}. Gelesen wird es erst, wenn der Reiter zum ersten Mal
    geöffnet wird (ein Lesezugriff). Geschrieben wird immer mit merge, damit zwei Geräte sich nichts überschreiben. Gelöscht = null.
-   Eintrag: {wunsch, status, notiz, at, frei, rezept}. Status: wunsch > pruefen > frei > cookidoo, danach kochbuch (Platz wieder frei).
+   Eintrag: {wunsch, link, status, notiz, at, frei, rezept}. link ist die Adresse des Originals oder null. Status: wunsch > pruefen > frei > cookidoo, danach kochbuch (Platz wieder frei).
    rezept: {titel, geraet, portionen, kcal, min, hinweis, zutaten:[{menge,einheit,name}],
             schritte:[{text, zutaten:[{menge,einheit,name}], sek, temp, stufe, linkslauf, modus, zubehoer:[]}]}
    menge, sek, temp und stufe sind Zahlen (temp auch 'Varoma', stufe auch ein Wort wie 'Sanftrührstufe'), damit eine Kochansicht
@@ -4692,7 +4694,15 @@ function rezLoad(){
 }
 function rezPut(id,o){var r={};r[id]=o;return db.doc('settings/rezepte').merge({r:r});}
 function rezGet(id){return (S.rez||[]).find(function(x){return x.id===id;});}
-function rezTitle(x){return (x.rezept&&x.rezept.titel)||x.wunsch||'Rezept';}
+/* Trennt eine Eingabe in Link und Text. Kennungen vom Teilen (igsh, utm_… und Ähnliches) fallen weg. */
+function rezLink(v){
+  var m=/(https?:\/\/|www\.)\S+|\b[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}\/\S+/i.exec(v);if(!m)return {text:v,link:null};
+  var u;try{u=new URL((/^https?:/i.test(m[0])?'':'https://')+m[0].replace(/[),.;!“”"']+$/,''));}catch(e){return {text:v,link:null};}
+  Array.from(u.searchParams.keys()).forEach(function(k){if(/^(utm_\w+|igshid|igsh|fbclid|gclid|si)$/i.test(k))u.searchParams.delete(k);});
+  return {text:v.replace(m[0],' ').replace(/\s+/g,' ').trim(),link:u.href};
+}
+function rezHost(l){try{var u=new URL(l);return /^https?:$/.test(u.protocol)?u.hostname.replace(/^(www|m)\./,''):'';}catch(e){return '';}}
+function rezTitle(x){return (x.rezept&&x.rezept.titel)||x.wunsch||(rezHost(x.link)?'Rezept von '+rezHost(x.link):'Rezept');}
 function rezNum(v){return String(Math.round(v*100)/100).replace('.',',');}
 function rezZeit(s){var m=Math.floor(s/60),r=s%60;return (m?m+' Min.':'')+(m&&r?' ':'')+(r?r+' Sek.':'');}
 function rezMenge(z){return [z.menge!=null?rezNum(z.menge):'',z.einheit].filter(Boolean).join(' ');}
@@ -4730,6 +4740,7 @@ function rezParse(tx){
 function rezAuftrag(x){
   var t='„'+rezTitle(x)+'“';
   if(x.status==='frei')return 'Das Rezept '+t+' ist in SommerHaus freigegeben. Bitte trag es über Chrome auf dem Mac in Cookidoo ein und hak es danach in SommerHaus ab.';
+  if(rezHost(x.link))return 'Bitte bring das Rezept von diesem Link in Thermomix-Form und leg es in SommerHaus im Reiter Rezepte bei '+t+' zum Prüfen ab: '+x.link+(x.notiz?' Das soll anders werden: '+x.notiz:'');
   return 'Bitte schreib das Rezept '+t+' für den Thermomix und leg es in SommerHaus im Reiter Rezepte zum Prüfen ab.'+(x.notiz?' Das soll anders werden: '+x.notiz:'');
 }
 function rezSteps(st){
@@ -4764,12 +4775,13 @@ function rezFormHtml(x){
 }
 function rezCard(x){
   var r=x.rezept,open=S.rezOpen===x.id,b=function(a,t,c){return '<button type="button" class="btn'+(c?' '+c:'')+'" data-act="'+a+'">'+t+'</button>';};
-  var meta=r?[r.geraet,r.min?rezNum(r.min)+' Min.':'',r.kcal?'ca. '+rezNum(r.kcal)+' kcal pro Portion':''].filter(Boolean).join(' · '):x.notiz?'Wird geändert: '+x.notiz:'Noch kein Rezept';
+  var meta=r?[r.geraet,r.min?rezNum(r.min)+' Min.':'',r.kcal?'ca. '+rezNum(r.kcal)+' kcal pro Portion':''].filter(Boolean).join(' · '):x.notiz?'Wird geändert: '+x.notiz:x.link?'Link gespeichert, noch kein Rezept':'Noch kein Rezept';
   var h='<article class="rz'+(open?' open':'')+'" data-id="'+esc(x.id)+'"><button type="button" class="rz-h" data-act="rzopen" aria-expanded="'+open+'"><span><b>'+esc(rezTitle(x))+'</b><span class="rz-m">'+esc(meta)+'</span></span>'+
     '<svg class="chev'+(open?' open':'')+'" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>';
   if(!open)return h+'</article>';
   h+='<div class="rz-x">'+rezSteps(x.status);
   if(x.notiz&&x.status==='wunsch'&&r)h+='<p class="rz-hin">Das soll anders werden: '+esc(x.notiz)+'</p>';
+  if(rezHost(x.link))h+='<a class="btn rz-src" href="'+esc(x.link)+'" target="_blank" rel="noopener noreferrer">Original auf '+esc(rezHost(x.link))+' ansehen</a>';
   if(r)h+=rezBody(r);
   if(S.canWrite){
     if(S.rezForm&&S.rezForm.id===x.id)h+=rezFormHtml(x);
@@ -4787,7 +4799,7 @@ function rezCard(x){
 }
 function renderRez(){
   var box=$('rez');if(!box)return;
-  $('rezWish').hidden=!S.canWrite;
+  $('rezWish').hidden=$('rezHint').hidden=!S.canWrite;
   rezLoad();
   var ae=document.activeElement,foc=ae&&ae.id==='rezTx'?[ae.selectionStart,ae.selectionEnd]:null;
   if(!S.rez){box.innerHTML='<section class="rtile"><p class="empty" style="margin:0">'+(S.rezErr?'Die Rezepte lassen sich gerade nicht laden. Öffne den Reiter später noch einmal.':'Die Rezepte werden geladen …')+'</p></section>';return;}
@@ -4838,10 +4850,11 @@ document.addEventListener('submit',function(ev){
   if(!db||!S.canWrite)return;
   if(f==='rezWish'){
     var v=$('rezIn').value.trim();if(!v){$('rezIn').focus();return;}
+    var w=rezLink(v);v=w.text.slice(0,120);
     var id='z'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
     $('rezIn').value='';$('rezIn').blur();S.rezOpen=id;S.rezForm=null;
-    rezPut(id,{wunsch:v,status:'wunsch',notiz:'',at:Date.now(),frei:null,rezept:null}).catch(fail);
-    toast('„'+v+'“ steht bei den Wünschen.');return;
+    rezPut(id,{wunsch:v,link:w.link,status:'wunsch',notiz:'',at:Date.now(),frei:null,rezept:null}).catch(fail);
+    toast(v?'„'+v+'“ steht bei den Wünschen.':'Der Link steht bei den Wünschen.');return;
   }
   var q=S.rezForm,x=q&&rezGet(q.id);if(!x)return;
   if(q.kind==='ein'){
