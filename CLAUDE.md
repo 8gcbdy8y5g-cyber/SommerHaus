@@ -47,7 +47,7 @@ Vor jedem Push deshalb `git pull --rebase`. Diese drei Dateien nie von Hand übe
 
 - Warmes Terrakotta passend zum Logo „Wochenlatten“, Logo-Schrift Jost. Akzentfarbe je Gerät wählbar.
 - Das Aussehen bleibt, wie es ist. Nicht ungefragt umgestalten.
-- Reihenfolge der Reiter: Kalender, Einkauf, Überblick, Ausflüge, Rezepte.
+- Reihenfolge der Reiter: Kalender, Einkauf, Rezepte, Überblick, Ausflüge.
 
 ## Vorsicht
 
